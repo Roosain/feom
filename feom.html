@@ -215,6 +215,9 @@ html{overflow-x:hidden;max-width:100%}td{flex-wrap:wrap}td>*{min-width:0;max-wid
 .phd .acts{gap:10px;align-items:center}.phd:has(#acts:empty) .acts{display:none}
 .pmw{position:relative}.pm{position:absolute;right:0;top:calc(100% + 10px);z-index:40;min-width:240px;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:rgba(12,16,28,.97);backdrop-filter:blur(14px);border:1px solid var(--g);box-shadow:0 14px 34px #000c}
 .pm[hidden]{display:none}.pm button{width:100%;text-align:left}
+.seg{display:flex;gap:10px;margin:0 0 12px}.seg button{flex:1;padding:12px;font-weight:700;border-radius:14px}
+.seg button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#1a2338),color-mix(in srgb,var(--c2) 45%,#0d1526));transform:translateY(3px);box-shadow:inset 0 2px 6px rgba(0,0,0,.45),0 0 24px var(--c)}
+.czi{padding:12px}.czp{height:170px;border-radius:12px;background:#0a101c;border:1px solid var(--g);display:grid;place-items:center;font-size:44px;cursor:pointer;overflow:hidden;margin-bottom:8px}.czp img{width:100%;height:100%;object-fit:contain;background:#fff}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style></head><body>
 <div class="safe"></div><div id="app" class="wrap"></div>
@@ -807,19 +810,21 @@ function gexp(){const ws=XLSX.utils.json_to_sheet(gview().map(x=>({'Geliş Tarih
 
 // ---------- MALZEME KATALOĞU ----------
 async function catView(){
-  $('#acts').innerHTML=can('yaz')?`<button class="pri" onclick="kmEkle()">＋ Yeni KM Kartı</button><button onclick="kmImpPick()">📥 KM Listesi İçe Aktar</button>`+(can('foto')?`<button onclick="oneriBaslat()">💡 Fotoğraf Önerisi Başlat</button>`:''):'';const m=$('#main');m.innerHTML='<div class="mu">Yükleniyor…</div>';
-  let mats,op,ph;try{[mats,op,ph]=await Promise.all([pg(()=>sb.from('materials').select('*').order('created_at',{ascending:false}).order('km_kodu')),pg(()=>sb.from('orders').select('km_kodu,tamir_km,tip,durum,talep_no,miktar,gelen_adet,talep_tarihi').in('durum',['bekleyen','kismi','eksik']).order('id')),pg(()=>sb.from('photos').select('km_kodu').order('id'))])}catch(e){return m.innerHTML=`<p class="warn">${esc(e.message)}</p>`}
-  phS=new Set((ph||[]).map(x=>x.km_kodu));catM=mats.filter(x=>/^KM/i.test(x.km_kodu));openM={};op.forEach(o=>{const k=o.tip==='hizmet'?o.tamir_km:o.km_kodu;if(k&&/^KM/i.test(k))(openM[k]=openM[k]||[]).push(o)});
-  m.innerHTML=`<div class="bar"><input id="q" placeholder="KM kodu / tanım ara" style="min-width:260px"></div><div id="g" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px"></div>`;
+  if(catTab==='cizim')return cizView();
+  $('#acts').innerHTML=can('yaz')?`<button class="pri" onclick="kmEkle()">＋ Yeni KM Kartı</button><button onclick="kmImpPick()">📥 KM Listesi İçe Aktar</button>`+(can('foto')?`<button onclick="oneriBaslat()">💡 Fotoğraf Önerisi Başlat</button>`:'')+`<button onclick="cizimEkle()">📐 Çizim Ekle</button>`:'';const m=$('#main');m.innerHTML='<div class="mu">Yükleniyor…</div>';
+  let mats,op,ph,cza;try{[mats,op,ph,cza]=await Promise.all([pg(()=>sb.from('materials').select('*').order('created_at',{ascending:false}).order('km_kodu')),pg(()=>sb.from('orders').select('km_kodu,tamir_km,tip,durum,talep_no,miktar,gelen_adet,talep_tarihi').in('durum',['bekleyen','kismi','eksik']).order('id')),pg(()=>sb.from('photos').select('km_kodu').order('id')),pg(()=>sb.from('cizimler').select('id,km_kodu,cizim_key').order('id'))])}catch(e){return m.innerHTML=`<p class="warn">${esc(e.message)}</p>`}
+  phS=new Set((ph||[]).map(x=>x.km_kodu));czK={};czKey=new Set();(cza||[]).forEach(c=>{if(c.km_kodu)czK[c.km_kodu]=(czK[c.km_kodu]||0)+1;if(c.cizim_key)czKey.add(c.cizim_key)});catM=mats.filter(x=>/^KM/i.test(x.km_kodu));openM={};op.forEach(o=>{const k=o.tip==='hizmet'?o.tamir_km:o.km_kodu;if(k&&/^KM/i.test(k))(openM[k]=openM[k]||[]).push(o)});
+  m.innerHTML=`${catSeg()}<div class="bar"><input id="q" placeholder="KM kodu / tanım / çizim no ara" style="min-width:260px"></div><div id="g" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px"></div>`;
   $('#q').oninput=cdraw;cdraw()}
 function cdraw(){const q=($('#q')?.value||'').toLowerCase(),cnt=t=>catM.filter(x=>(openM[x.km_kodu]||[]).some(o=>o.tip===t)).length;
   $('#sub').innerHTML=[['','Tümü','var(--c)',catM.length],['siparis','Siparişte Olanlar','var(--c)',cnt('siparis')],['hizmet','Hizmette Olanlar','var(--c2)',cnt('hizmet')]].map(([k,t,c,n])=>`<button class="sb ${k===cf?'on':''}" style="--k:${c}" onclick="cf='${k}';cdraw()">${t}<b>${n}</b></button>`).join('');
   $('#sub').innerHTML+=[['var','📷 Fotoğraflı',catM.filter(x=>phS.has(x.km_kodu)).length],['yok','🚫 Fotoğrafsız',catM.filter(x=>!phS.has(x.km_kodu)).length]].map(([k,t,n])=>`<button class="sb ${k===cp?'on':''}" style="--k:var(--ok)" onclick="cp=(cp==='${k}'?'':'${k}');cdraw()">${t}<b>${n}</b></button>`).join('');
-  const v=catM.filter(x=>(x.km_kodu+' '+x.tanim+' '+x.tanim2).toLowerCase().includes(q)&&(!cf||(openM[x.km_kodu]||[]).some(o=>o.tip===cf))&&(!cp||(cp==='var')===phS.has(x.km_kodu))).sort((a,b)=>!!openM[b.km_kodu]-!!openM[a.km_kodu]);
+  $('#sub').innerHTML+=[['var','📐 Çizimli',catM.filter(cizVar).length],['eksik','⚠ Çizimi eksik',catM.filter(x=>cizIst(x)&&!cizVar(x)).length]].map(([k,t,n])=>`<button class="sb ${k===cz?'on':''}" style="--k:var(--c2)" onclick="cz=(cz==='${k}'?'':'${k}');cdraw()">${t}<b>${n}</b></button>`).join('');
+  const v=catM.filter(x=>(x.km_kodu+' '+x.tanim+' '+x.tanim2+' '+(x.cizim_no||'')+' '+(x.grup||'')).toLowerCase().includes(q)&&(!cf||(openM[x.km_kodu]||[]).some(o=>o.tip===cf))&&(!cp||(cp==='var')===phS.has(x.km_kodu))&&(!cz||(cz==='var'?cizVar(x):(cizIst(x)&&!cizVar(x))))).sort((a,b)=>!!openM[b.km_kodu]-!!openM[a.km_kodu]);
   $('#g').innerHTML=v.slice(0,120).map(x=>{const o=openM[x.km_kodu]||[],s=o.filter(i=>i.tip==='siparis'),h=o.filter(i=>i.tip==='hizmet');
     return `<div class="card cat ${o.length?'act':''}"><b>${esc(x.km_kodu)}</b><div>${esc(x.tanim)}</div><div class="mu">${esc(x.tanim2)}</div>
-    <div>${s.length?`<button class="bdg" style="--k:var(--c)" onclick="tgl('${esc(x.km_kodu)}','siparis')">🛒 Siparişte ×${s.length}</button>`:''}${h.length?`<button class="bdg" style="--k:var(--c2)" onclick="tgl('${esc(x.km_kodu)}','hizmet')">🛠 Hizmette ×${h.length}</button>`:''}</div>
-    <div class="ex" id="ex_${esc(x.km_kodu)}"></div><div class="bar"><button onclick="photos('${esc(x.km_kodu)}')">🖼 Fotoğraflar</button>${can('foto')?`<button class="pri" onclick="up('${esc(x.km_kodu)}')">📷 Fotoğraf Ekle</button>`:''}${can('foto')&&!phS.has(x.km_kodu)?`<button onclick="fotoOner('${esc(x.km_kodu)}')">💡 Öneri</button>`:''}</div><div class="ph" id="p_${esc(x.km_kodu)}"></div></div>`}).join('')||'<span class="mu">Sonuç yok</span>'}
+    <div>${s.length?`<button class="bdg" style="--k:var(--c)" onclick="tgl('${esc(x.km_kodu)}','siparis')">🛒 Siparişte ×${s.length}</button>`:''}${h.length?`<button class="bdg" style="--k:var(--c2)" onclick="tgl('${esc(x.km_kodu)}','hizmet')">🛠 Hizmette ×${h.length}</button>`:''}${cizVar(x)?`<button class="bdg" style="--k:var(--ok)" onclick="cizGit('${esc(x.km_kodu)}')">📐 Çizim (${czK[x.km_kodu]||'✓'})</button>`:(cizIst(x)?`<span class="chip2" style="--k:#fb923c">⚠ Çizim eksik${x.cizim_no?' · '+esc(x.cizim_no):''}</span>`:'')}${x.grup?`<span class="pc">${esc(x.grup)}</span>`:''}</div>
+    <div class="ex" id="ex_${esc(x.km_kodu)}"></div><div class="bar"><button onclick="photos('${esc(x.km_kodu)}')">🖼 Fotoğraflar</button>${can('foto')?`<button class="pri" onclick="up('${esc(x.km_kodu)}')">📷 Fotoğraf Ekle</button>`:''}${can('foto')&&!phS.has(x.km_kodu)?`<button onclick="fotoOner('${esc(x.km_kodu)}')">💡 Öneri</button>`:''}${(can('yaz')||can('foto'))?`<button onclick="cizimEkle('${esc(x.km_kodu)}')">📐 Çizim</button>`:''}${can('sil')?`<button class="r" onclick="kmSil('${esc(x.km_kodu)}')" title="Katalogdan sil">🗑</button>`:''}</div><div class="ph" id="p_${esc(x.km_kodu)}"></div></div>`}).join('')||'<span class="mu">Sonuç yok</span>'}
 function tgl(km,tip){const el=document.getElementById('ex_'+km),k=km+tip;if(el.dataset.o===k){el.innerHTML='';el.dataset.o='';return}el.dataset.o=k;
   el.innerHTML=(openM[km]||[]).filter(o=>o.tip===tip).map(o=>`<div class="li"><b>${esc(o.talep_no)}</b><span>${o.gelen_adet||0} / ${o.miktar} adet</span><span class="mu">${o.talep_tarihi||''}</span><span class="led ${o.durum}">${SL[o.durum]}</span></div>`).join('')}
 async function photos(km){const el=document.getElementById('p_'+km),{data:p}=await sb.from('photos').select('id,path').eq('km_kodu',km);
@@ -870,13 +875,125 @@ function kmEkle(){const m=modal(`<h3>＋ Yeni KM Kartı</h3><div class="mu">ERP'
   q('#n_ok').onclick=async()=>{const k=q('#n_k').value.trim().toUpperCase(),t=q('#n_t').value.trim();if(!/^KM\d+/i.test(k))return alert('KM kodu KM ile başlamalı (örn. KM18570).');if(!t)return alert('Tanım yazın.');
     const {error}=await sb.from('materials').upsert({km_kodu:k,tanim:t,tanim2:q('#n_t2').value.trim()||null});if(error)return alert(error.message);kmC=null;m.remove();catView()}}
 function kmImpPick(){const i=document.createElement('input');i.type='file';i.accept='.xls,.xlsx';i.onchange=async()=>{if(!i.files[0])return;try{await kmImport(i.files[0])}catch(e){alert('İçe aktarılamadı: '+e.message)}};i.click()}
-async function kmImport(f){const rows=rd(await f.arrayBuffer());let hr=rows.findIndex(r=>r.some(c=>/KM|MLZ|MALZEME NO/i.test(upTR(c))));if(hr<0)hr=-1;
-  const hd=hr>=0?rows[hr].map(c=>upTR(c)):[],ix=re=>hd.findIndex(c=>re.test(c));let ik=hr>=0?ix(/MLZ NO|MALZEME NO|^KM|KM KODU/):0,it=hr>=0?ix(/^TANIM$|SATIR TANIMI|MALZEME TANIMI|ACIKLAMA/):1,i2=hr>=0?ix(/TANIM SATIR 2/):-1;
+async function kmImport(f){const rows=rd(await f.arrayBuffer());
+  const hr=rows.findIndex(r=>r.some(c=>/KALEM NO|MLZ NO|MALZEME NO|KM KODU/.test(upTR(c))));
+  const hd=hr>=0?rows[hr].map(c=>upTR(c).trim()):[],ix=re=>hd.findIndex(c=>re.test(c));
+  let ik=hr>=0?ix(/KALEM NO|MLZ NO|MALZEME NO|^KM/):0,it=hr>=0?ix(/^TANIM$|SATIR TANIMI|MALZEME TANIMI/):1,i2=hr>=0?ix(/^TANIM 2$|TANIM SATIR 2/):-1,ig=hr>=0?ix(/ARAMA METNI/):-1,ic=hr>=0?ix(/CIZIM NUMARASI|CIZIM NO|RESIM NO/):-1;
   if(ik<0)ik=0;if(it<0)it=ik===0?1:0;
-  const l=new Map();rows.slice(hr+1).forEach(r=>{const k=String(r[ik]||'').trim().toUpperCase();if(/^KM\d+/.test(k))l.set(k,{km_kodu:k,tanim:String(r[it]||'').trim()||null,tanim2:i2>=0?(String(r[i2]||'').trim()||null):null})});
-  if(!l.size)return alert('Dosyada KM kodu bulunamadı. İlk sütunda KM kodu, ikinci sütunda tanım olmalı.');
+  const l=new Map(),g=(r,i)=>i>=0?(String(r[i]||'').trim()||null):null;
+  rows.slice(hr+1).forEach(r=>{const k=String(r[ik]||'').trim().toUpperCase();if(/^KM\d+/.test(k)){const o={km_kodu:k,tanim:g(r,it)};if(i2>=0)o.tanim2=g(r,i2);if(ig>=0)o.grup=g(r,ig);if(ic>=0)o.cizim_no=g(r,ic);l.set(k,o)}});
+  if(!l.size)return alert('Dosyada KM kodu bulunamadı. ERP kalem listesinde "2. kalem no" (KM), "Tanım", "Arama metni", "Çizim numarası" sütunları olmalı.');
   const a=[...l.values()];for(let k=0;k<a.length;k+=300){const {error}=await sb.from('materials').upsert(a.slice(k,k+300));if(error)return alert(error.message)}
-  kmC=null;alert(`${a.length} KM kodu işlendi.`);catView()}
+  kmC=null;const cn=a.filter(x=>x.cizim_no).length,rs=a.filter(x=>/RES[İI]ML[İI]/i.test(x.grup||'')).length;
+  alert(`${a.length} KM kodu işlendi.${cn?`\n📐 ${cn} KM'de çizim numarası var.`:''}${rs?`\nRESİMLİ İMALAT: ${rs} KM.`:''}\nÇizim dosyalarını (PDF/DWG/DXF) "Çizim Kataloğu"ndan yükleyin; dosya adı veya içindeki çizim numarasıyla KM'ye otomatik bağlanır.`);catView()}
+
+// ---------- ÇİZİM KATALOĞU ----------
+const ICO={pdf:'📄',dwg:'📐',dxf:'📐',resim:'🖼',baglanti:'🔗',diger:'📎'};
+const catSeg=()=>`<div class="seg"><button class="${catTab==='km'?'on':''}" onclick="catTab='km';catView()">🗂 KM Kartları</button><button class="${catTab==='cizim'?'on':''}" onclick="catTab='cizim';catView()">📐 Çizim Kataloğu</button></div>`;
+const cizTur=n=>{const e=(String(n).split('.').pop()||'').toLowerCase();return e==='pdf'?'pdf':e==='dwg'?'dwg':e==='dxf'?'dxf':/^(png|jpe?g|webp|gif|bmp)$/.test(e)?'resim':'diger'};
+const dkey=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const cizIst=m=>!!(m.cizim_no||/RES[İI]ML[İI]/i.test(m.grup||''));
+const cizVar=m=>(czK[m.km_kodu]||0)>0||!!(m.cizim_key&&czKey.has(m.cizim_key));
+const mbs=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round((b||0)/1024))+' KB';
+const boyut=b=>{b=Math.max(0,Math.round(b||0));return `${Math.floor(b/1073741824)} GB ${Math.floor((b%1073741824)/1048576)} MB ${Math.floor((b%1048576)/1024)} KB`};
+const nf=n=>Number(n).toLocaleString('tr-TR');
+let PJ=null;
+async function pdfLoad(){if(PJ)return PJ;const b='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/';PJ=await import(b+'pdf.min.mjs');PJ.GlobalWorkerOptions.workerSrc=b+'pdf.worker.min.mjs';return PJ}
+async function pdfOku(buf){const P=await pdfLoad(),d=await P.getDocument({data:new Uint8Array(buf.slice(0))}).promise,p1=await d.getPage(1);
+  let metin='';try{const tc=await p1.getTextContent();metin=tc.items.map(i=>i.str).join(' ').replace(/\s+/g,' ').trim()}catch(e){}
+  const v0=p1.getViewport({scale:1}),sc=Math.min(2,1000/Math.max(v0.width,v0.height)),vp=p1.getViewport({scale:sc}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  try{await p1.render({canvasContext:ctx,viewport:vp}).promise}catch(e){try{await p1.render({canvas:c,viewport:vp}).promise}catch(e2){}}
+  return{metin,on:await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),sayfa:d.numPages}}
+function dxfMetin(buf){let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\ufffd'))t=new TextDecoder('windows-1254').decode(buf);
+  const L=t.split(/\r?\n/),out=[];let ent='';for(let i=0;i+1<L.length;i+=2){const code=L[i].trim(),val=L[i+1];if(code==='0')ent=val.trim();else if(['TEXT','MTEXT','ATTRIB','ATTDEF'].includes(ent)&&(code==='1'||code==='3'))out.push(val.replace(/\\P/g,'\n').replace(/\{\\[^;]*;/g,'').replace(/[{}]/g,'').replace(/\\U\+([0-9A-Fa-f]{4})/g,(m,x)=>String.fromCharCode(parseInt(x,16))).trim())}
+  return out.filter(Boolean).join(' \n')}
+async function dwgOku(buf){ // DENEYSEL: tarayıcıda DWG okuma (libredwg-web, WebAssembly). Çalışmazsa boş döner; dosya yine arşivlenir.
+  for(const u of ['https://cdn.jsdelivr.net/npm/@mlightcad/libredwg-web/+esm','https://esm.sh/@mlightcad/libredwg-web']){
+    try{const M=await Promise.race([import(u),new Promise((_,no)=>setTimeout(()=>no(new Error('zaman aşımı')),25000))]),L=await M.LibreDwg.create(),dt=L.dwg_read_data(buf,M.Dwg_File_Type.DWG),db=L.convert(dt),t=[];
+      (db.entities||[]).forEach(e=>{const v=e.text||e.textString||e.contents?.text;if(typeof v==='string'&&v.trim())t.push(v.trim())});try{L.dwg_free&&L.dwg_free(dt)}catch(x){}return t.join(' \n')}catch(e){}}
+  return ''}
+async function cizView(){
+  const m=$('#main');m.innerHTML='<div class="mu">Yükleniyor…</div>';
+  $('#acts').innerHTML=(can('yaz')||can('foto'))?`<button class="pri" onclick="cizimEkle()">＋ Çizim Ekle</button><button onclick="baglantiEkle()">🔗 Bağlantı Olarak Ekle</button>`:'';
+  try{CZ=await pg(()=>sb.from('cizimler').select('*').order('created_at',{ascending:false}).order('id',{ascending:false}))}catch(e){return m.innerHTML=`<p class="warn">${esc(e.message)}</p>`}
+  await kmLoad().catch(()=>{});
+  m.innerHTML=`${catSeg()}<div class="bar"><input id="q" placeholder="Çizim no / ad / malzeme / KM / çizimdeki yazı ara" style="min-width:260px" value="${esc(czQ)}"></div><div id="g" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px"></div>`;
+  czQ='';$('#q').oninput=czDraw;czDraw()}
+async function czDraw(){const q=($('#q')?.value||'').toLowerCase(),tn=t=>CZ.filter(c=>t==='kmsiz'?!c.km_kodu:t==='kmli'?!!c.km_kodu:c.dosya_tur===t).length;
+  $('#sub').innerHTML=[['','Tümü',CZ.length],['kmli',"KM'ye bağlı",tn('kmli')],['kmsiz',"KM'siz",tn('kmsiz')],['pdf','PDF',tn('pdf')],['dwg','DWG',tn('dwg')],['dxf','DXF',tn('dxf')],['resim','Resim',tn('resim')],['baglanti','Bağlantı',tn('baglanti')]].map(([k,t,n])=>`<button class="sb ${k===czF?'on':''}" style="--k:var(--c2)" onclick="czF='${k}';czDraw()">${t}<b>${n}</b></button>`).join('');
+  const v=CZ.filter(c=>(!czF||(czF==='kmsiz'?!c.km_kodu:czF==='kmli'?!!c.km_kodu:c.dosya_tur===czF))&&(!q||[c.cizim_no,c.ad,c.malzeme,c.km_kodu,c.dosya_ad,c.notu,c.metin,kmC?.[c.km_kodu]?.tanim,kmC?.[c.km_kodu]?.tanim2].join(' ').toLowerCase().includes(q))).slice(0,120);
+  const el=$('#g');el.innerHTML=v.map(c=>{const k=kmC?.[c.km_kodu]||{};return `<div class="card czi"><div class="czp" data-pp="${esc(c.onizleme_path||(c.dosya_tur==='resim'?c.dosya_path:''))}" onclick="cizAc(${c.id})">${ICO[c.dosya_tur]||'📎'}</div>
+<b>${esc(c.cizim_no||c.dosya_ad)}</b><div>${esc(c.ad)}</div><div class="mu">${c.malzeme?'Malzeme: '+esc(c.malzeme):''}</div>
+<div style="margin:6px 0">${c.km_kodu?`<span class="chip2" style="--k:var(--c)">${esc(c.km_kodu)}</span> <span class="mu">${esc(k.tanim2||k.tanim)}</span>`:`<span class="chip2" style="--k:#fb923c">KM yok</span>`} <span class="pc">${c.baglanti?'BAĞLANTI':esc((c.dosya_tur||'').toUpperCase())+' · '+mbs(c.boyut)}</span></div>
+<div class="om"><span>👤 ${esc(c.yukleyen_ad)}</span><span>📅 ${(c.created_at||'').slice(0,10)}</span></div>
+<div class="ac"><button class="pri" onclick="cizAc(${c.id})">👁 Aç</button>${c.baglanti?'':`<button onclick="cizIndir(${c.id})">⬇ İndir</button>`}${can('yaz')||can('foto')?`<button onclick="cizKm(${c.id})">🔗 KM</button>`:''}${can('sil')?`<button class="r" onclick="cizSil(${c.id})">🗑</button>`:''}</div></div>`}).join('')||'<div class="card mu">Çizim yok. "＋ Çizim Ekle" ile PDF, DWG, DXF veya resim yükleyin.</div>';
+  const ps=[...new Set(v.map(c=>c.onizleme_path||(c.dosya_tur==='resim'?c.dosya_path:'')).filter(Boolean))];if(!ps.length)return;
+  const {data:u}=await sb.storage.from('photos').createSignedUrls(ps,3600),mp=Object.fromEntries((u||[]).map(x=>[x.path,x.signedUrl]));
+  el.querySelectorAll('.czp[data-pp]').forEach(d=>{const s=mp[d.dataset.pp];if(s)d.innerHTML=`<img src="${s}" alt="">`})}
+function cizGit(km){catTab='cizim';czQ=km;catView()}
+async function cizAc(id){const c=CZ.find(x=>x.id===id);if(!c)return;if(c.baglanti)return void window.open(c.baglanti,'_blank');const {data:u}=await sb.storage.from('photos').createSignedUrl(c.dosya_path,3600);if(u?.signedUrl)window.open(u.signedUrl);else alert('Dosya açılamadı.')}
+async function cizIndir(id){const c=CZ.find(x=>x.id===id);if(!c)return;const {data:u}=await sb.storage.from('photos').createSignedUrl(c.dosya_path,3600,{download:c.dosya_ad||true});if(u?.signedUrl)location.href=u.signedUrl;else alert('Dosya indirilemedi.')}
+async function cizSil(id){const c=CZ.find(x=>x.id===id);if(!c||!confirm(`"${c.cizim_no||c.dosya_ad}" çizimi silinsin mi? Dosya da kaldırılır.`))return;
+  const fl=[c.dosya_path,c.onizleme_path].filter(Boolean);if(fl.length)await sb.storage.from('photos').remove(fl);const {error}=await sb.from('cizimler').delete().eq('id',id);error?alert(error.message):cizView()}
+async function kmVarsay(km){if(!km||kmC?.[km])return;const {error}=await sb.from('materials').upsert({km_kodu:km},{ignoreDuplicates:true});if(error)throw error;if(kmC)kmC[km]={km_kodu:km}}
+function cizKm(id){const c=CZ.find(x=>x.id===id);
+  const m=modal(`<h3>🔗 Çizimi KM'ye Bağla</h3><div class="mu">${esc(c.cizim_no||c.dosya_ad)}</div><label>KM kodu (boş bırakırsanız bağlantı kalkar)</label><input id="b_km" autocomplete="off" value="${esc(c.km_kodu||'')}"><div id="b_sg" class="sg" hidden></div>
+  <div class="bar"><button class="pri" id="b_ok">Kaydet</button><button class="r" id="b_x">Vazgeç</button></div>`);
+  const q=s=>m.querySelector(s);q('#b_x').onclick=()=>m.remove();q('#b_km').addEventListener('input',()=>kmSug(q('#b_km'),q('#b_sg')));
+  q('#b_ok').onclick=async()=>{const km=q('#b_km').value.trim().toUpperCase();if(km&&!/^KM\d/.test(km))return alert('KM kodu KM ile başlamalı.');
+    try{await kmVarsay(km);const {error}=await sb.from('cizimler').update({km_kodu:km||null}).eq('id',id);if(error)throw error;if(km&&c.cizim_no)await sb.from('materials').update({cizim_no:c.cizim_no}).eq('km_kodu',km).is('cizim_no',null)}catch(e){return alert(e.message)}m.remove();cizView()}}
+async function cizimEkle(kmPre){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.pdf,.dwg,.dxf,image/*';
+  i.onchange=async()=>{const fs=[...i.files];let k=0;for(let n=0;n<fs.length;n++){if(fs[n].size>48*1048576){alert(`${fs[n].name} 48 MB'dan büyük; ücretsiz planda yüklenemez. PDF olarak küçültüp deneyin.`);continue}if(await cizimIsle(fs[n],kmPre,n,fs.length))k++}if(k){catTab='cizim';catView()}};i.click()}
+function cizimIsle(file,kmPre,i,n){return new Promise(async res=>{
+  const w=modal(`<h3>📐 Çizim okunuyor… (${i+1}/${n})</h3><div class="mu">${esc(file.name)}</div>`);w.onclick=null;
+  const t=cizTur(file.name);let metin='',on=null,hata='';const buf=await file.arrayBuffer();
+  try{if(t==='pdf'){const r=await pdfLoad().then(()=>pdfOku(buf));metin=r.metin;on=r.on}else if(t==='dxf')metin=dxfMetin(buf);else if(t==='dwg')metin=await dwgOku(buf);else if(t==='resim')on=await kucult(file,900,100)}catch(e){hata=e.message}
+  const base=file.name.replace(/\.[^.]+$/,''),adaylar=[base,...(metin.match(/\b[A-Z]{1,4}[.\-][A-Z0-9]{1,6}[.\-]\d{2,4}[\/\-][\d.\-]{4,12}\b/g)||[])],keys=[...new Set(adaylar.map(dkey).filter(x=>x.length>=6))];
+  let es=[];if(keys.length){const r=await sb.from('materials').select('km_kodu,tanim,tanim2,cizim_no,cizim_key').in('cizim_key',keys);es=r.data||[]}
+  w.remove();
+  const ml=(metin.match(/MALZEME\s*:\s*([^\n]{2,40}?)(?:\s{2,}|$)/i)||[])[1]||'',e0=es[0],kmV=kmPre||e0?.km_kodu||'',no0=e0?.cizim_no||base,ad0=e0?(e0.tanim2||e0.tanim):'';
+  const url=on?URL.createObjectURL(on):'',m=modal('');m.onclick=null;const card=m.firstElementChild;card.style.maxWidth='860px';
+  card.innerHTML=`<h3>📐 Çizim Kaydet (${i+1}/${n})</h3><div class="tutg"><div>${on?`<img class="tutimg" src="${url}" onclick="window.open('${url}')">`:`<div class="czp" style="height:140px">${ICO[t]}</div>`}<div class="mu" style="margin-top:6px">${esc(file.name)} · ${t.toUpperCase()} · ${mbs(file.size)}</div></div>
+  <div>${e0?`<div style="color:var(--ok);margin-bottom:6px">✅ Çizim numarasından KM bulundu: <b>${esc(e0.km_kodu)}</b> · ${esc(ad0)}${es.length>1?` (+${es.length-1} başka KM)`:''}</div>`:`<div class="mu" style="margin-bottom:6px">Çizim numarası katalogdaki bir KM ile eşleşmedi. KM'yi aşağıdan seçebilir veya KM'siz kaydedebilirsiniz.</div>`}
+  <label>Çizim no (resim no)</label><input id="c_no" value="${esc(no0)}"><label>Parça adı / tanım</label><input id="c_ad" value="${esc(ad0)}"><label>Malzeme</label><input id="c_ml" value="${esc(ml)}">
+  <label>KM kodu</label><input id="c_km" autocomplete="off" value="${esc(kmV)}"><div id="c_sg" class="sg" hidden></div><label>Not</label><input id="c_nt">
+  ${metin?`<details style="margin-top:6px"><summary class="mu">Dosyadan okunan metin</summary><div class="mu" style="max-height:110px;overflow:auto">${esc(metin.slice(0,700))}</div></details>`:(['pdf','dxf','dwg'].includes(t)?`<div class="mu" style="margin-top:6px">${t==='dwg'?'DWG içeriği okunamadı (deneysel özellik); dosya yine de arşivlenir. İçeriğin okunması için AutoCAD\'den DXF/PDF olarak da kaydedip ekleyebilirsiniz.':'Dosyadan metin okunamadı (çizim vektör/eğri olabilir); çizim no dosya adından alındı.'}${hata?' ('+esc(hata)+')':''}</div>`:'')}
+  <div class="bar"><button class="pri" id="c_ok">Kaydet</button><button id="c_sk">Atla</button><button class="r" id="c_x">Vazgeç</button></div></div></div>`;
+  const q=s=>card.querySelector(s),kapat=v=>{m.remove();if(url)URL.revokeObjectURL(url);res(v)};
+  q('#c_km').addEventListener('input',()=>kmSug(q('#c_km'),q('#c_sg'),k=>{if(k&&!q('#c_ad').value)q('#c_ad').value=k.tanim2||k.tanim||''}));
+  q('#c_sk').onclick=()=>kapat(false);q('#c_x').onclick=()=>kapat(false);
+  q('#c_ok').onclick=async()=>{const km=q('#c_km').value.trim().toUpperCase();if(km&&!/^KM\d/.test(km))return alert('KM kodu KM ile başlamalı (boş bırakırsanız KM\'siz kaydedilir).');
+    const b=q('#c_ok');b.disabled=true;b.textContent='Yükleniyor…';
+    try{await kmVarsay(km);const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''),ts=Date.now()+'_'+Math.random().toString(36).slice(2,6),path=`cizim/${ts}.${ext}`;
+      const a=await sb.storage.from('photos').upload(path,file,{contentType:file.type||'application/octet-stream'});if(a.error)throw a.error;
+      let onp=null;if(on){onp=`cizim/${ts}_on.jpg`;const a2=await sb.storage.from('photos').upload(onp,on,{contentType:'image/jpeg'});if(a2.error)onp=null}
+      const no=q('#c_no').value.trim(),r=await sb.from('cizimler').insert({km_kodu:km||null,cizim_no:no||null,ad:q('#c_ad').value.trim()||null,malzeme:q('#c_ml').value.trim()||null,notu:q('#c_nt').value.trim()||null,dosya_path:path,dosya_ad:file.name,dosya_tur:t,boyut:file.size,onizleme_path:onp,metin:metin.slice(0,20000)||null,yukleyen_ad:me.full_name||me.email});if(r.error)throw r.error;
+      if(km&&no)await sb.from('materials').update({cizim_no:no}).eq('km_kodu',km).is('cizim_no',null);kapat(true)}
+    catch(e){b.disabled=false;b.textContent='Kaydet';alert('Kaydedilemedi: '+e.message)}}})}
+function baglantiEkle(){const m=modal(`<h3>🔗 Çizimi Bağlantı Olarak Ekle</h3><div class="mu">Çizim dosyası Google Drive, OneDrive veya SharePoint'te duruyorsa yüklemeden yalnızca bağlantısını kaydedin; sistemin depolama alanı dolmaz. Bağlantının sizinle paylaşılan herkese açık olduğundan emin olun.</div>
+  <label>Bağlantı (https://…) *</label><input id="l_u" placeholder="https://drive.google.com/…"><label>Çizim no (resim no)</label><input id="l_no"><label>Parça adı / tanım</label><input id="l_ad"><label>Malzeme</label><input id="l_ml">
+  <label>KM kodu</label><input id="l_km" autocomplete="off"><div id="l_sg" class="sg" hidden></div><label>Not</label><input id="l_nt">
+  <div class="bar"><button class="pri" id="l_ok">Kaydet</button><button class="r" id="l_x">Vazgeç</button></div>`);
+  const q=s=>m.querySelector(s);q('#l_x').onclick=()=>m.remove();kmLoad().catch(()=>{});q('#l_km').addEventListener('input',()=>kmSug(q('#l_km'),q('#l_sg'),k=>{if(k&&!q('#l_ad').value)q('#l_ad').value=k.tanim2||k.tanim||''}));
+  q('#l_ok').onclick=async()=>{const u=q('#l_u').value.trim(),km=q('#l_km').value.trim().toUpperCase();if(!/^https?:\/\//i.test(u))return alert('Bağlantı https:// ile başlamalı.');if(km&&!/^KM\d/.test(km))return alert('KM kodu KM ile başlamalı.');
+    try{await kmVarsay(km);const r=await sb.from('cizimler').insert({km_kodu:km||null,cizim_no:q('#l_no').value.trim()||null,ad:q('#l_ad').value.trim()||null,malzeme:q('#l_ml').value.trim()||null,notu:q('#l_nt').value.trim()||null,baglanti:u,dosya_tur:'baglanti',dosya_ad:u,boyut:0,yukleyen_ad:me.full_name||me.email});if(r.error)throw r.error;
+      const no=q('#l_no').value.trim();if(km&&no)await sb.from('materials').update({cizim_no:no}).eq('km_kodu',km).is('cizim_no',null)}catch(e){return alert(e.message)}m.remove();cizView()}}
+async function kmSil(km){if(!can('sil'))return;const t=prompt(`${km} katalogdan KALICI olarak silinecek (fotoğrafları dahil). Bağlı çizimler silinmez, "KM'siz" kalır.\nKatalog hiçbir zaman otomatik silinmez; yalnızca siz böyle silebilirsiniz.\nOnay için KM kodunu yazın:`);
+  if(t===null)return;if(t.trim().toUpperCase()!==km.toUpperCase())return alert('KM kodu eşleşmedi, silinmedi.');
+  const {data:p}=await sb.from('photos').select('path').eq('km_kodu',km);if(p?.length)await sb.storage.from('photos').remove(p.map(x=>x.path));
+  const {error}=await sb.from('materials').delete().eq('km_kodu',km);error?alert(error.message):(kmC=null,catView())}
+// ---------- DEPOLAMA KULLANIMI (Yönetim) ----------
+async function depoV(m){const [r,a]=await Promise.all([sb.rpc('depolama_ozet'),sb.from('ayarlar').select('*')]);if(r.error)throw r.error;const o=r.data,g=k=>a.data?.find(x=>x.anahtar===k)?.deger;
+  const ld=(+g('limit_dosya_mb')||1024)*1048576,lb=(+g('limit_db_mb')||500)*1048576,top=o.dosya_bayt+o.db_bayt;
+  const bar=(v,l)=>{const p=Math.min(100,v/l*100),k=p>=90?'var(--er)':p>=75?'var(--wa)':'var(--ok)';return `<div class="pb" style="--k:${k}"><b style="width:${p}%"></b></div><div class="mu">%${p.toFixed(1)} dolu · sınır ${boyut(l)}</div>`};
+  m.innerHTML=`<div class="kpis"><div class="card kpi" style="--k:var(--c)"><div class="ic">🗄</div><div class="n" style="font-size:22px">${boyut(o.dosya_bayt)}</div><div class="mu">Dosya depolama · ${nf(o.dosya_adet)} dosya<br>${nf(o.dosya_bayt)} bayt</div>${bar(o.dosya_bayt,ld)}</div>
+  <div class="card kpi" style="--k:var(--c2)"><div class="ic">🧮</div><div class="n" style="font-size:22px">${boyut(o.db_bayt)}</div><div class="mu">Veritabanı<br>${nf(o.db_bayt)} bayt</div>${bar(o.db_bayt,lb)}</div>
+  <div class="card kpi" style="--k:var(--ok)"><div class="ic">📦</div><div class="n" style="font-size:22px">${boyut(top)}</div><div class="mu">Programın toplam kapladığı alan<br>${nf(top)} bayt</div></div></div>
+  <div class="card"><h3 style="margin-top:0">Dosya depolamanın dağılımı</h3><div class="tw"><table><thead><tr><th>Bölüm</th><th>Dosya</th><th>Boyut</th><th>Pay</th></tr></thead><tbody>${(o.kategoriler||[]).map(k=>`<tr><td><b>${esc(k.ad)}</b></td><td>${nf(k.adet)}</td><td>${boyut(k.bayt)}</td><td>%${o.dosya_bayt?(k.bayt/o.dosya_bayt*100).toFixed(1):'0'}</td></tr>`).join('')||'<tr><td colspan="4" class="mu">Henüz dosya yok</td></tr>'}</tbody></table></div></div>
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Plan sınırları</h3><p class="mu">Ücretsiz planda: dosya depolama 1 GB, veritabanı 500 MB. Planı yükseltirseniz değerleri güncelleyin; çubuklar buna göre hesaplanır. Veritabanı boyutu sistem tablolarını da içerir, Supabase panelindeki değerle birkaç MB oynayabilir.</p>
+  <div class="bar"><label class="ck">Dosya sınırı (MB)</label><input id="ld" type="number" min="1" value="${Math.round(ld/1048576)}" style="width:120px"><label class="ck">Veritabanı sınırı (MB)</label><input id="lb" type="number" min="1" value="${Math.round(lb/1048576)}" style="width:120px">${can('ayar')?'<button class="pri" onclick="limitKaydet()">Kaydet</button>':''}</div></div>`}
+async function limitKaydet(){const {error}=await sb.from('ayarlar').upsert([{anahtar:'limit_dosya_mb',deger:String(parseInt($('#ld').value)||1024)},{anahtar:'limit_db_mb',deger:String(parseInt($('#lb').value)||500)}]);alert(error?error.message:'Kaydedildi.');if(!error)yonetView()}
 
 // ---------- GÜNCEL RAPOR ----------
 async function repView(){
@@ -900,10 +1017,11 @@ async function yonetView(){
   if(can('ayar'))T.push(['rol','🛡 Roller & Yetkiler'],['hk','🛠 HK Kodları'],['mm','🏭 Masraf Merkezleri'],['kisi','🧾 Excel Kullanıcı Kodları']);
   if(can('sil'))T.push(['veri','🗑 Veri Saklama & Temizlik']);
   if(can('vardiya'))T.push(['vardiya','📅 Vardiya & Ekipler']);
+  if(can('ayar')||can('sil'))T.push(['depo','💾 Depolama']);
   if(!T.find(x=>x[0]===yt))yt=T[0][0];
   $('#sub').innerHTML=T.map(([k,t])=>`<button class="sb ${k===yt?'on':''}" style="--k:var(--c)" onclick="yt='${k}';yonetView()">${t}${k==='uye'&&pend?` <b>${pend}</b>`:''}</button>`).join('');
   const m=$('#main');m.innerHTML='<div class="mu">Yükleniyor…</div>';
-  try{await ({uye:uyeV,rol:rolV,hk:hkV,mm:mmV,kisi:kisiV,veri:veriV,vardiya:vardV})[yt](m)}catch(e){m.innerHTML=`<p class="warn">${esc(e.message)}</p>`}
+  try{await ({uye:uyeV,rol:rolV,hk:hkV,mm:mmV,kisi:kisiV,veri:veriV,vardiya:vardV,depo:depoV})[yt](m)}catch(e){m.innerHTML=`<p class="warn">${esc(e.message)}</p>`}
 }
 // -- üyeler
 async function uyeV(m){
@@ -977,7 +1095,7 @@ const SD={V1:{ad:'Gündüz vardiyası',saat:'08:00-16:00',b:8,s:16,c:'#34d399',k
 const sd=t=>SD[t]||{ad:'Girilmemiş',k:'—',c:'#334155'};
 const WORK=['V1','V2','V3','GUNDUZ','EGITIM'];
 const GUN=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'],AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-let phS=new Set(),cp='';
+let phS=new Set(),cp='',catTab='km',cz='',CZ=[],czK={},czKey=new Set(),czF='',czQ='';
 let EK=[],PE=[],OZ={},VA='2026-10-19',VR='1',vOff=0,vF='all',vMode='gun',vMon=new Date().toISOString().slice(0,7);
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const dstr=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
