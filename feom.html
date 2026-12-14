@@ -218,6 +218,7 @@ html{overflow-x:hidden;max-width:100%}td{flex-wrap:wrap}td>*{min-width:0;max-wid
 .seg{display:flex;gap:10px;margin:0 0 12px}.seg button{flex:1;padding:12px;font-weight:700;border-radius:14px}
 .seg button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#1a2338),color-mix(in srgb,var(--c2) 45%,#0d1526));transform:translateY(3px);box-shadow:inset 0 2px 6px rgba(0,0,0,.45),0 0 24px var(--c)}
 .czi{padding:12px}.czp{height:170px;border-radius:12px;background:#0a101c;border:1px solid var(--g);display:grid;place-items:center;font-size:44px;cursor:pointer;overflow:hidden;margin-bottom:8px}.czp img{width:100%;height:100%;object-fit:contain;background:#fff}
+.qk{padding:8px 14px;font-weight:700}.qa{margin:0 0 14px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style></head><body>
 <div class="safe"></div><div id="app" class="wrap"></div>
@@ -290,7 +291,7 @@ function appView(){
   const nv=[...NV];if(yetkiY())nv.push(['yonet','Yönetim']);
   const bd=k=>k==='yonet'&&pend?`<i class="bd">${pend}</i>`:'',moreOn=!MP.some(x=>x[0]===tab);
   const ttl=(tab==='yonet'?'Yönetim':(NV.find(x=>x[0]===tab)||[0,''])[1]);
-  A.innerHTML=`<header class="top"><button class="bk" onclick="geri()" aria-label="Geri" style="${tab==='ozet'?'visibility:hidden':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo">⚡ FEOM TAKİP</div><span class="pt">${ttl}</span><span class="sp"></span><div class="chip tb">👤 ${esc(me.full_name||me.email)} · <b>${esc(me.unvan)}</b></div><button class="tb" onclick="tema()" title="Renk teması">🎨</button><button class="tb" onclick="out()">Çıkış</button><button class="mb" onclick="moreSheet()" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+  A.innerHTML=`<header class="top"><button class="bk" onclick="geri()" aria-label="Geri" style="${tab==='ozet'?'visibility:hidden':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo">⚡ FEOM TAKİP</div><span class="pt">${ttl}</span><span class="sp"></span><button class="pri qk" onclick="hizliIstek()">＋ İstek</button><div class="chip tb">👤 ${esc(me.full_name||me.email)} · <b>${esc(me.unvan)}</b></div><button class="tb" onclick="tema()" title="Renk teması">🎨</button><button class="tb" onclick="out()">Çıkış</button><button class="mb" onclick="moreSheet()" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
   <nav class="nav wn">${nv.map(([k,t])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><span class="ic">${svg(k)}</span><span class="tx">${t}</span>${bd(k)}</button>`).join('')}</nav>
   <nav class="nav mn">${MP.map(([k,t])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${svg(k)}<span>${t}</span></button>`).join('')}<button class="${moreOn?'on':''}" onclick="moreSheet()">${svg('more')}<span>Menü</span>${pend&&yetkiY()?`<i class="bd">${pend}</i>`:''}</button></nav>
   <section class="phd" id="phd" ${tab==='ozet'?'hidden':''}><div class="pht"><span class="pic">${svg(tab==='yonet'?'yonet':tab)}</span><div><h2>${ttl}</h2><div class="mu">${({siparis:'İstek, sipariş ve teslimat takibi',hizmet:'Tamir / hizmet isteği ve takibi',vardiya:'Ekip vardiyaları ve çizelge',gelen:'Teslim alınan ürünler ve kabul tutanakları',katalog:'KM listesi ve malzeme fotoğrafları',rapor:'Son rapordan bu yana değişenler',yonet:'Üyeler, yetkiler ve ayarlar'})[tab]||''}</div></div></div><div class="acts" id="acts"></div></section>
@@ -303,11 +304,14 @@ const go=k=>{tab=k;sub='';try{history.pushState({t:k},'')}catch(e){}appView()};
 window.addEventListener('popstate',e=>{if(!me)return;tab=(e.state&&e.state.t)||'ozet';sub='';appView()});
 function pm(b){const p=b.nextElementSibling;document.querySelectorAll('.pm').forEach(x=>{if(x!==p)x.hidden=true});p.hidden=!p.hidden}
 document.addEventListener('click',e=>{if(!e.target.closest('.pmw'))document.querySelectorAll('.pm').forEach(x=>x.hidden=true)});
+function hizliIstek(){if(tab==='siparis'||tab==='hizmet')return istekForm(tab);
+  const m=modal(`<h3>📝 Ne istemek istiyorsunuz?</h3><div class="bar"><button class="pri" id="h_s">📦 Malzeme / Sipariş İsteği</button><button class="pri" id="h_h">🛠 Hizmet / Tamir İsteği</button></div><div class="bar"><button class="r" id="h_x">Vazgeç</button></div>`);
+  m.querySelector('#h_s').onclick=()=>{m.remove();istekForm('siparis')};m.querySelector('#h_h').onclick=()=>{m.remove();istekForm('hizmet')};m.querySelector('#h_x').onclick=()=>m.remove()}
 function geri(){if(tab!=='ozet'&&history.state&&history.state.t&&history.length>1)history.back();else go('ozet')}
 function moreSheet(){const t=[['ozet','Özet'],['siparis','Siparişler'],['hizmet','Hizmetler'],['vardiya','Vardiya'],['gelen','Gelen Ürünler'],['katalog','Katalog & Fotoğraf'],['rapor','Güncel Rapor']];if(yetkiY())t.push(['yonet','Yönetim']);
   const s=document.createElement('div');s.className='sheet';
-  s.innerHTML=`<div class="sh"><div class="gr"></div><div class="mt">☰ Menü</div><div class="tiles">${t.map(([k,l])=>`<button class="tile ${k===tab?'on':''}" data-k="${k}">${svg(k)}<span>${l}</span></button>`).join('')}</div><div class="bar" style="justify-content:center"><button data-a="tema">🎨 Renk teması</button><button class="r" data-a="out">Çıkış</button></div></div>`;
-  s.onclick=e=>{const b=e.target.closest('button');if(b){s.remove();if(b.dataset.k)go(b.dataset.k);else if(b.dataset.a==='tema')tema();else out();return}if(e.target===s)s.remove()};document.body.appendChild(s)}
+  s.innerHTML=`<div class="sh"><div class="gr"></div><div class="mt">☰ Menü</div><div class="bar" style="justify-content:center;margin:0 0 12px"><button class="pri" data-a="ist-s">📝 Malzeme İsteği</button><button class="pri" data-a="ist-h">🛠 Hizmet İsteği</button></div><div class="tiles">${t.map(([k,l])=>`<button class="tile ${k===tab?'on':''}" data-k="${k}">${svg(k)}<span>${l}</span></button>`).join('')}</div><div class="bar" style="justify-content:center"><button data-a="tema">🎨 Renk teması</button><button class="r" data-a="out">Çıkış</button></div></div>`;
+  s.onclick=e=>{const b=e.target.closest('button');if(b){s.remove();if(b.dataset.k)go(b.dataset.k);else if(b.dataset.a==='tema')tema();else if(b.dataset.a==='ist-s')istekForm('siparis');else if(b.dataset.a==='ist-h')istekForm('hizmet');else out();return}if(e.target===s)s.remove()};document.body.appendChild(s)}
 
 function lab(){document.querySelectorAll('#main table').forEach(t=>{const hd=[...t.querySelectorAll('thead th')].map(x=>x.textContent);if(!hd.length)return;
   t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((c,i)=>{if(c.tagName==='TD'&&!c.dataset.l)c.dataset.l=hd[i]||''}))})}
@@ -316,7 +320,8 @@ function lab(){document.querySelectorAll('#main table').forEach(t=>{const hd=[..
 function cnt(el){const t=+el.dataset.v,s=performance.now(),f=n=>{const p=Math.min(1,(n-s)/900);el.textContent=Math.round(t*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 async function ozetView(){
   $('#acts').innerHTML='';const m=$('#main');
-  m.innerHTML=`<div class="hero card"><h1>Hoş geldin, ${esc((me.full_name||'').split(' ')[0])} 👋</h1><div class="mu">Sipariş, hizmet ve teslimatların canlı özeti</div></div><div id="sw" class="swg"></div><div class="kpis" id="kp"><div class="mu">Yükleniyor…</div></div>
+  m.innerHTML=`<div class="hero card"><h1>Hoş geldin, ${esc((me.full_name||'').split(' ')[0])} 👋</h1><div class="mu">Sipariş, hizmet ve teslimatların canlı özeti</div></div>
+  <div class="bar qa"><button class="pri" onclick="istekForm('siparis')">📝 Malzeme İsteği</button><button class="pri" onclick="istekForm('hizmet')">🛠 Hizmet / Tamir İsteği</button>${can('teslim')?`<button onclick="tutUpload()">📄 Kabul Tutanağı Yükle</button>`:''}</div><div id="sw" class="swg"></div><div class="kpis" id="kp"><div class="mu">Yükleniyor…</div></div>
   <div class="two"><div class="card"><h3 style="margin-top:0">📥 Son Teslimatlar</h3><div id="l1"></div></div><div class="card"><h3 style="margin-top:0">🆕 Son Eklenenler</h3><div id="l2"></div></div></div>`;
   vload().then(()=>{const e=$('#sw');if(e)e.innerHTML=swHTML()}).catch(()=>{});
   try{
@@ -538,7 +543,7 @@ async function istekDraw(){const q=($('#q')?.value||'').toLowerCase(),L=IS.filte
   const paths=L.slice(0,40).flatMap(x=>x.foto||[]);if(!paths.length)return;
   const {data:u}=await sb.storage.from('photos').createSignedUrls(paths,3600),m=Object.fromEntries((u||[]).map(x=>[x.path,x.signedUrl]));
   el.querySelectorAll('[data-p]').forEach(i=>{const s=m[i.dataset.p];if(s)i.src=s})}
-async function istekForm(){await kmLoad().catch(()=>{});const hz=tab==='hizmet';
+async function istekForm(tp0){await kmLoad().catch(()=>{});const tp=tp0||tab,hz=tp==='hizmet';
   const m=modal(`<h3>📝 ${hz?'Hizmet / Tamir İsteği':'Malzeme / Sipariş İsteği'}</h3><div class="mu">İsteğiniz mühendis ve üstü yetkililere iletilir; onlar ${hz?'hizmete':'siparişe'} dönüştürür.</div>
   <label>KM kodu <span class="mu">(listeden seçin ya da elle yazın; KM'si yoksa boş bırakın)</span></label><input id="i_km" autocomplete="off" placeholder="KM18570 veya parça adı yazıp arayın"><div id="i_sg" class="sg" hidden></div>
   <label class="ck" style="margin:8px 0"><input id="i_nk" type="checkbox"> KM'si yok / bilmiyorum (tanım + fotoğrafla isterim)</label>
@@ -560,9 +565,9 @@ async function istekForm(){await kmLoad().catch(()=>{});const hz=tab==='hizmet';
     if(!(ad>0))return alert('En az 1 adet yazın.');
     const b=q('#i_ok');b.disabled=true;b.textContent='Gönderiliyor…';const foto=[];
     try{for(const f of q('#i_ft').files){const blob=await sikistir(f),path=`istek/${Date.now()}_${Math.random().toString(36).slice(2,7)}.jpg`;const a=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});if(a.error)throw a.error;foto.push(path)}
-      const {error}=await sb.from('istekler').insert({tip:tab,km_kodu:km||null,tanim:tn||null,adet:ad,adet_koltuk:ak,adet_stok:as,adet_sarf:ar,aciklama:q('#i_ac').value.trim()||null,seri_no:hz?(q('#i_sn').value.trim()||null):null,foto,isteyen_ad:me.full_name||me.email});if(error)throw error}
+      const {error}=await sb.from('istekler').insert({tip:tp,km_kodu:km||null,tanim:tn||null,adet:ad,adet_koltuk:ak,adet_stok:as,adet_sarf:ar,aciklama:q('#i_ac').value.trim()||null,seri_no:hz?(q('#i_sn').value.trim()||null):null,foto,isteyen_ad:me.full_name||me.email});if(error)throw error}
     catch(er){b.disabled=false;b.textContent='Gönder';return alert(er.message)}
-    m.remove();sub='istek';saveF();listView()}}
+    m.remove();if(tab!==tp){tab=tp;sub='istek';saveF();go(tp)}else{sub='istek';saveF();listView()}}}
 function istekKm(id){const x=IS.find(r=>r.id===id);
   const m=modal(`<h3>✏️ KM / Tanım Düzelt</h3><div class="mu">KM'si bulunamayan veya yanlış girilen isteği düzeltin. ERP'de yeni KM açtıysanız buraya yazın.</div>
   <label>KM kodu</label><input id="k_km" autocomplete="off" value="${esc(x.km_kodu||'')}"><div id="k_sg" class="sg" hidden></div><label>Tanım</label><input id="k_tn" value="${esc(x.tanim||'')}">
@@ -706,7 +711,7 @@ function tutUpload(){
   q('#t_go').onclick=async()=>{const fs=[...q('#t_f').files];if(!fs.length)return alert('Fotoğraf seçin.');const ai=q('#t_ai').checked,au=q('#t_au').checked;
     try{localStorage.setItem('feom_tutauto',au?'1':'0')}catch(e){}m.remove();let k=0;
     for(let i=0;i<fs.length;i++){if(await tutIsle(fs[i],i,fs.length,ai,au))k++}
-    if(TW){try{await TW.terminate()}catch(e){}TW=null}if(k)listView()}}
+    if(TW){try{await TW.terminate()}catch(e){}TW=null}if(k){if(['siparis','hizmet'].includes(tab))listView();else go('gelen')}}}
 async function tutIsle(file,i,n,oku,auto){
   const big=await kucult(file,1600,350);let v={kalemler:[{}]};
   if(oku){const w=modal(`<h3>📄 Form okunuyor… (${i+1}/${n})</h3><div class="mu" id="rd_t">Başlatılıyor…</div>`);w.onclick=null;const set=t=>{const e=w.querySelector('#rd_t');if(e)e.textContent=t};
