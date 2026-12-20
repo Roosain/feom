@@ -61,7 +61,7 @@ tbody tr:hover{background:rgba(255,255,255,.035)}
 td.ac{display:flex;gap:6px;flex-wrap:wrap}
 .led{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid;box-shadow:0 0 9px currentColor}
 .gelen{color:var(--ok)}.bekleyen{color:var(--wa)}.iptal{color:var(--mu)}.eksik{color:var(--er)}.kismi{color:var(--pk)}
-.h_ambar_stok{color:var(--c)}.h_koltuk_ambar_stok{color:var(--c2)}.h_sarf{color:var(--wa)}
+.h_ambar_stok{color:var(--c)}.h_koltuk_ambar_stok{color:var(--c2)}.h_sarf{color:var(--wa)}.h_yerinde{color:var(--ok)}
 .hero{margin-bottom:14px;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 18%,transparent),color-mix(in srgb,var(--c2) 14%,transparent))}
 .hero h1{margin:0 0 4px;font-size:24px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:14px}
@@ -6424,7 +6424,7 @@ function tema(){let t=document.documentElement.dataset.t||'turuncu';t=TEMALAR[(T
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PERMS={yaz:'Kayıt ekle / düzenle / Excel içe aktar',teslim:'Teslim al (gelen ürün girişi)',foto:'Fotoğraf yükle',rapor:'Rapor oluştur',sil:'Silme / temizleme',onay:'Üye onayı + rol atama',ayar:'Ayarlar (roller, HK, masraf merkezi, kişiler)',vardiya:'Vardiya çizelgesini düzenle (personel, ekip, izin/mesai)',ekipman:'Ekipman listelerini düzenle (kemer, telsiz vb.)'};
 const PS={yaz:'Kayıt',teslim:'Teslim',foto:'Foto',rapor:'Rapor',sil:'Silme',onay:'Onay',ayar:'Ayar',vardiya:'Vardiya',ekipman:'Ekipman'};
-const HL={ambar_stok:'Ambar Stok',koltuk_ambar_stok:'Koltuk Ambar Stok',sarf:'Sarf'};
+const HL={ambar_stok:'Ambar Stok',koltuk_ambar_stok:'Koltuk Ambar Stok',sarf:'Sarf',yerinde:'Yerinde Yapıldı'};
 const SL={bekleyen:'bekleyen',kismi:'kısmi',gelen:'gelen',iptal:'iptal',eksik:'eksik'};
 let me=null,P={},tab='ozet',sub='',data=[],kisi={},hk=new Set(),mcs=[],pend=0,yt='uye',rl=[],hkl=[],gh='',gd=[],TP=[],cf='',catM=[],openM={};
 const can=p=>!!P[p];
@@ -6446,7 +6446,7 @@ async function boot(){
   if(!p.unvan)return msgView('🧩 Rolünüz henüz atanmadı','Yönetici rol atadığında sistemi açabileceksiniz.');
   if(p.unvan==='kurucu')P=Object.fromEntries(Object.keys(PERMS).map(k=>[k,true]));
   else{const {data:r}=await sb.from('roller').select('izinler').eq('ad',p.unvan).maybeSingle();P=r?.izinler||{}}
-  await refs();try{history.replaceState({t:tab},'')}catch(e){}appView();ekUyari();
+  await refs();try{history.replaceState({t:tab},'')}catch(e){}appView();ekUyari();depoUyari();
   if(can('sil'))sb.rpc('otomatik_temizle').then(()=>{},()=>{});
 }
 async function refs(){
@@ -6488,11 +6488,12 @@ function appView(){
   <nav class="nav wn">${nv.map(([k,t])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><span class="ic">${svg(k)}</span><span class="tx">${t}</span>${bd(k)}</button>`).join('')}</nav>
   <nav class="nav mn">${MP.map(([k,t])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${svg(k)}<span>${t}</span></button>`).join('')}<button class="${moreOn?'on':''}" onclick="moreSheet()">${svg('more')}<span>Menü</span>${pend&&yetkiY()?`<i class="bd">${pend}</i>`:''}</button></nav>
   <div id="ekb" class="ekb" hidden></div>
+  <div id="stb" class="ekb" hidden></div>
   <section class="phd" id="phd" ${tab==='ozet'?'hidden':''}><div class="pht"><span class="pic">${svg(tab==='yonet'?'yonet':tab)}</span><div><h2>${ttl}</h2><div class="mu">${({siparis:'İstek, sipariş ve teslimat takibi',hizmet:'Tamir / hizmet isteği ve takibi',vardiya:'Ekip vardiyaları ve çizelge',ekipman:'Emniyet kemeri, telsiz ve diğer ekipman listeleri',gelen:'Teslim alınan ürünler ve kabul tutanakları',katalog:'KM listesi ve malzeme fotoğrafları',rapor:'Son rapordan bu yana değişenler',yonet:'Üyeler, yetkiler ve ayarlar'})[tab]||''}</div></div></div><div class="acts" id="acts"></div></section>
   <div id="sub" class="sub"></div><main id="main" class="view"></main>`;
   new MutationObserver(lab).observe($('#main'),{childList:true,subtree:true});
   vpLoad().then(sfRender).catch(()=>{});
-  ({ozet:ozetView,siparis:listView,hizmet:listView,vardiya:vardiyaView,ekipman:ekView,gelen:gelenView,katalog:catView,rapor:repView,yonet:yonetView})[tab]();bellDraw();bannerDraw();
+  ({ozet:ozetView,siparis:listView,hizmet:listView,vardiya:vardiyaView,ekipman:ekView,gelen:gelenView,katalog:catView,rapor:repView,yonet:yonetView})[tab]();bellDraw();bannerDraw();stbDraw();
 }
 const go=k=>{tab=k;sub='';try{history.pushState({t:k},'')}catch(e){}appView()};
 window.addEventListener('popstate',e=>{if(!me)return;tab=(e.state&&e.state.t)||'ozet';sub='';appView()});
@@ -6589,11 +6590,11 @@ function draw(){subDraw();const ist=sub==='istek';$('#ireq').hidden=!ist;if(ist)
 // aşama göstergesi: 1 Talep → 2 Onay → 3 Siparişte/Hizmette → 4 Teslim
 function stage(r){if(r.durum==='iptal')return -1;const k=Number(r.miktar||1),g=r.gelen_adet||0;if(g>=k&&g>0)return 4;if(g>0)return 3.5;const s=String(r.son_durum||'');return s==='100'?1:s==='110'?2:3}
 function stg(r){if(r.durum==='iptal')return `<span class="chip2" style="--k:var(--er)">✕ İptal edildi${r.iptal_tarihi?` · ${r.iptal_tarihi}`:''}</span>`;
-  const s=stage(r),k=SC[r.durum],L=['Talep','Onay',tab==='hizmet'?'Hizmette':'Siparişte',tab==='hizmet'?'Geri geldi':'Teslim'],g=r.gelen_adet||0,mk=r.miktar||1;
+  const s=stage(r),k=SC[r.durum],L=['Talep','Onay',tab==='hizmet'?'Hizmette':'Siparişte',tab==='hizmet'?'Tamamlandı':'Teslim'],g=r.gelen_adet||0,mk=r.miktar||1;
   return `<div class="stg" style="--k:${k}">${L.map((t,i)=>`<div class="stp ${s>=i+1?'d':''} ${i+1===Math.ceil(s)&&s<4?'a':''}"><i></i>${t}</div>`).join('')}</div><div class="pb" style="--k:${k}"><b style="width:${Math.min(100,g/mk*100)}%"></b></div><div class="mu" style="font-size:12px;margin-top:3px">${g} / ${mk} adet</div>`}
-const chip=r=>`<span class="chip2" style="--k:${SC[r.durum]}">${{bekleyen:'⏳',kismi:'🧩',gelen:'✅',iptal:'✕',eksik:'⚠'}[r.durum]} ${{bekleyen:tab==='hizmet'?'Hizmette':'Bekliyor',kismi:'Kısmi geldi',gelen:tab==='hizmet'?'Geri geldi':'Tamamı geldi',iptal:'İptal',eksik:'Eksik bilgi'}[r.durum]}</span>`;
+const chip=r=>`<span class="chip2" style="--k:${SC[r.durum]}">${{bekleyen:'⏳',kismi:'🧩',gelen:'✅',iptal:'✕',eksik:'⚠'}[r.durum]} ${{bekleyen:tab==='hizmet'?'Hizmette':'Bekliyor',kismi:'Kısmi geldi',gelen:tab==='hizmet'?'Tamamlandı':'Tamamı geldi',iptal:'İptal',eksik:'Eksik bilgi'}[r.durum]}</span>`;
 const wr=r=>eks(r)?`<div style="margin-top:6px">${can('yaz')?`<a href="#" class="chip2" style="--k:#fb923c" onclick="kayitForm(${r.id});return false">⚠ ${!r.tamir_km?'KM kodu ekle':'Seri no ekle'}</a>`:`<span class="chip2" style="--k:#fb923c">⚠ ${!r.tamir_km?'KM kodu':'Seri no'} eksik</span>`}</div>`:(r.seri_no?`<div class="mu" style="margin-top:6px">Seri: ${esc(r.seri_no)}</div>`:'');
-const btns=r=>`${can('teslim')&&!['iptal','gelen'].includes(r.durum)&&!((r.gelen_adet||0)>=(r.miktar||1)&&(r.gelen_adet||0)>0)?`<button class="pri" onclick="teslim(${r.id})">📦 Teslim Al</button>`:''}<button onclick="detay(${r.id},this)">📄 Detay</button>${can('foto')?`<button onclick="fotoEkle(${r.id})" title="Fotoğraf ekle">📷</button>`:''}${can('yaz')?`<button onclick="kayitForm(${r.id})" title="Düzenle">✏️</button>`:''}${can('sil')?`<button class="r" onclick="del(${r.id})" title="Sil">✕</button>`:''}`;
+const btns=r=>`${can('teslim')&&!['iptal','gelen'].includes(r.durum)&&!((r.gelen_adet||0)>=(r.miktar||1)&&(r.gelen_adet||0)>0)?`${r.tip==='hizmet'?`<button class="pri" onclick="yerinde(${r.id})">🔧 Yerinde Yapıldı</button><button onclick="teslim(${r.id})">📦 Geri Teslim Al</button>`:`<button class="pri" onclick="teslim(${r.id})">📦 Teslim Al</button>`}`:''}<button onclick="detay(${r.id},this)">📄 Detay</button>${can('foto')?`<button onclick="fotoEkle(${r.id})" title="Fotoğraf ekle">📷</button>`:''}${can('yaz')?`<button onclick="kayitForm(${r.id})" title="Düzenle">✏️</button>`:''}${can('sil')?`<button class="r" onclick="del(${r.id})" title="Sil">✕</button>`:''}`;
 const ibl=r=>{const l=IBo[r.id];return l?.length?`<div class="mu">🙋 İsteyen: ${l.map(b=>`${esc(b.istekler?.isteyen_ad||'?')} ×${b.adet}`).join(', ')}</div>`:''};
 const who=r=>r.talep_eden?`<div class="mu">👤 ${esc(kn(r.talep_eden))}</div>`:'';
 const row=r=>`<tr class="${r.durum==='iptal'?'dim':''}"><td><b>${esc(r.talep_no)}</b><div class="mu">${esc(r.km_kodu)}</div></td>
@@ -6643,6 +6644,13 @@ function kayitForm(id,pre){
 }
 
 // ----- teslim al + detay -----
+function yerinde(id){const r=data.find(x=>x.id===id),kalan=Math.max((r.miktar||1)-(r.gelen_adet||0),0);
+  const m=modal(`<h3>🔧 İşlem Yerinde Yapıldı</h3><div class="mu">${esc(r.km_kodu)} · ${esc(r.tanim2||r.tanim)}${r.tamir_km?`<br>İşlem yapılan: ${esc(r.tamir_km)}${r.seri_no?' · Seri: '+esc(r.seri_no):''}`:''}<br>Dışarıdan gelen firma işi yerinde yaptı. Parça teslim alınmaz, stoğa girmez; hizmet <b>tamamlandı</b> sayılır.</div>
+  <label>Yapılan adet</label><input id="y_a" type="number" min="1" value="${kalan||1}"><label>İşlemin yapıldığı tarih</label><input id="y_t" type="date" value="${bugun()}"><label>Yapan firma / not (isteğe bağlı)</label><input id="y_n" placeholder="Örn. ABC Enerji — 500 saat bakımı yapıldı">
+  <div class="bar"><button class="pri" id="y_ok">Kaydet</button><button class="r" id="y_x">Vazgeç</button></div>`);
+  const q=s=>m.querySelector(s);q('#y_x').onclick=()=>m.remove();
+  q('#y_ok').onclick=async()=>{const a=parseInt(q('#y_a').value)||0,t=q('#y_t').value;if(!a||!t)return alert('Adet ve tarih yazın.');if(a>kalan&&!confirm(`Kalan ${kalan}, siz ${a} yazdınız. Yine de kaydedilsin mi?`))return;
+    const {error}=await sb.from('receipts').insert({order_id:id,adet:a,tarih:t,hedef:'yerinde',notu:q('#y_n').value.trim()||null,kabul_eden:me.full_name||me.email});if(error)return alert(error.message);m.remove();yen(id)}}
 async function teslimPlan(o){const pl={koltuk_ambar_stok:0,ambar_stok:0,sarf:0};
   const {data:b}=await sb.from('istek_baglanti').select('adet,istekler(adet,adet_koltuk,adet_stok,adet_sarf)').eq('order_id',o.id);
   (b||[]).forEach(x=>{const i=x.istekler||{},t=i.adet||1;pl.koltuk_ambar_stok+=Math.round((i.adet_koltuk||0)*x.adet/t);pl.ambar_stok+=Math.round((i.adet_stok||0)*x.adet/t);pl.sarf+=Math.round((i.adet_sarf||0)*x.adet/t)});
@@ -6651,7 +6659,7 @@ async function teslim(id){const r=data.find(x=>x.id===id),kalan=Math.max((r.mikt
   let pl={koltuk_ambar_stok:0,ambar_stok:0,sarf:0};try{pl=await teslimPlan(r)}catch(e){}
   const pf={koltuk_ambar_stok:0,ambar_stok:0,sarf:0},planVar=Object.values(pl).some(x=>x>0);let left=kalan;
   ['koltuk_ambar_stok','ambar_stok','sarf'].forEach(h=>{const q=Math.min(pl[h]||0,left);pf[h]=q;left-=q});if(left>0)pf.ambar_stok+=left;
-  const m=modal(`<h3>📦 Teslim Al</h3><div class="mu">${esc(r.km_kodu)} · ${esc(r.tanim2||r.tanim)}<br>Sipariş: ${r.miktar} · Daha önce gelen: ${r.gelen_adet||0} · Kalan: ${kalan}</div>
+  const m=modal(`<h3>${r.tip==='hizmet'?'📦 Geri Teslim Al':'📦 Teslim Al'}</h3><div class="mu">${esc(r.km_kodu)} · ${esc(r.tanim2||r.tanim)}<br>Sipariş: ${r.miktar} · Daha önce gelen: ${r.gelen_adet||0} · Kalan: ${kalan}</div>
   ${planVar?`<div class="mu" style="margin-top:6px">📝 İstek planı (kalan): ${[pl.koltuk_ambar_stok&&`Koltuk ambar ${pl.koltuk_ambar_stok}`,pl.ambar_stok&&`Ambar stok ${pl.ambar_stok}`,pl.sarf&&`Sarf ${pl.sarf}`].filter(Boolean).join(' · ')}</div>`:''}
   <label>Gelen adetler (nereye kaç adet geldiyse yazın)</label>
   <div class="fg"><div><label>📦 Ambar stok</label><input id="m_a" type="number" min="0" value="${pf.ambar_stok}"></div><div><label>🪑 Koltuk ambar stok</label><input id="m_k" type="number" min="0" value="${pf.koltuk_ambar_stok}"></div><div><label>🔧 Sarf (direkt kullanım)</label><input id="m_s" type="number" min="0" value="${pf.sarf}"></div></div>
@@ -6999,7 +7007,7 @@ async function gelenView(){const m=$('#main');m.innerHTML='<div class="mu">Yükl
   $('#q').oninput=gdraw;gdraw()}
 const gview=()=>{const q=($('#q')?.value||'').toLowerCase();return gd.filter(x=>(!gh||x.hedef===gh)&&(!q||[x.orders?.talep_no,x.orders?.km_kodu,x.orders?.tanim,x.orders?.tanim2,x.notu].join(' ').toLowerCase().includes(q)))};
 function gdraw(){const v=gview();
-  $('#sub').innerHTML=[['','Tümü','var(--c)'],['ambar_stok','Ambar Stok','var(--c)'],['koltuk_ambar_stok','Koltuk Ambar Stok','var(--c2)'],['sarf','Sarf','var(--wa)'],['tut','📄 Bekleyen Tutanaklar','var(--pk)']].map(([k,t,c])=>`<button class="sb ${k===gh?'on':''}" style="--k:${c}" onclick="gh='${k}';gdraw()">${t}<b>${k==='tut'?TP.length:gd.filter(x=>!k||x.hedef===k).length}</b></button>`).join('');
+  $('#sub').innerHTML=[['','Tümü','var(--c)'],['ambar_stok','Ambar Stok','var(--c)'],['koltuk_ambar_stok','Koltuk Ambar Stok','var(--c2)'],['sarf','Sarf','var(--wa)'],['yerinde','🔧 Yerinde Yapıldı','var(--ok)'],['tut','📄 Bekleyen Tutanaklar','var(--pk)']].map(([k,t,c])=>`<button class="sb ${k===gh?'on':''}" style="--k:${c}" onclick="gh='${k}';gdraw()">${t}<b>${k==='tut'?TP.length:gd.filter(x=>!k||x.hedef===k).length}</b></button>`).join('');
   const tutm=gh==='tut';$('#gtw').hidden=tutm;$('#tlist').hidden=!tutm;if(tutm){tlistDraw();return}
   $('#cnt').textContent=`${v.length} teslimat · toplam ${v.reduce((a,x)=>a+x.adet,0)} adet`;
   $('#tb').innerHTML=v.slice(0,800).map(x=>`<tr><td><b>${x.tarih}</b></td><td>${esc(x.orders?.talep_no)}</td><td>${esc(x.orders?.km_kodu)}</td><td>${esc(x.orders?.tanim)}<div class="mu">${esc(x.orders?.tanim2)}</div></td><td>${x.adet}</td><td>${can('teslim')?`<select onchange="gh2(${x.id},this.value)">${Object.entries(HL).map(([k,t])=>`<option value="${k}" ${k===x.hedef?'selected':''}>${t}</option>`).join('')}</select>`:`<span class="led h_${x.hedef}">${HL[x.hedef]}</span>`}</td><td>${x.orders?.tip==='hizmet'?'Hizmet':'Sipariş'}</td><td>${esc(x.kabul_eden)}${x.tutanak_id?` <button onclick="tutAc(${x.tutanak_id})" title="Kabul tutanağı">📄</button>`:''}</td><td>${esc(x.notu)}</td><td>${can('sil')?`<button class="r" onclick="gdel(${x.id})">✕</button>`:''}</td></tr>`).join('')}
@@ -7183,16 +7191,33 @@ async function kmSil(km){if(!can('sil'))return;const t=prompt(`${km} katalogdan 
   const {data:p}=await sb.from('photos').select('path').eq('km_kodu',km);if(p?.length)await sb.storage.from('photos').remove(p.map(x=>x.path));
   const {error}=await sb.from('materials').delete().eq('km_kodu',km);error?alert(error.message):(kmC=null,catView())}
 // ---------- DEPOLAMA KULLANIMI (Yönetim) ----------
-async function depoV(m){const [r,a]=await Promise.all([sb.rpc('depolama_ozet'),sb.from('ayarlar').select('*')]);if(r.error)throw r.error;const o=r.data,g=k=>a.data?.find(x=>x.anahtar===k)?.deger;
-  const ld=(+g('limit_dosya_mb')||1024)*1048576,lb=(+g('limit_db_mb')||500)*1048576,top=o.dosya_bayt+o.db_bayt;
+let DEPO=null;
+const PLANLAR={free:{ad:'Ücretsiz (Free)',dosya:1024,db:500},pro:{ad:'Pro',dosya:102400,db:8192},ozel:{ad:'Özel / Team / Enterprise',dosya:0,db:0}};
+async function depoOku(){const [r,a]=await Promise.all([sb.rpc('depolama_ozet'),sb.from('ayarlar').select('*')]);if(r.error)throw r.error;const g=k=>(a.data||[]).find(x=>x.anahtar===k)?.deger;
+  const plan=PLANLAR[g('plan_tur')]?g('plan_tur'):'free',P=PLANLAR[plan];
+  return{o:r.data,plan,ld:(+g('limit_dosya_mb')||P.dosya||1024)*1048576,lb:(+g('limit_db_mb')||P.db||500)*1048576,dg:(+g('diger_dosya_mb')||0)*1048576}}
+async function depoUyari(){if(!(can('ayar')||can('sil'))){DEPO=null;stbDraw();return}
+  try{const {o,ld,lb,dg}=await depoOku();DEPO={pf:(o.dosya_bayt+dg)/ld*100,pd:o.db_bayt/lb*100,kf:ld-o.dosya_bayt-dg,kd:lb-o.db_bayt}}catch(e){DEPO=null}stbDraw()}
+function stbDraw(){const e=document.getElementById('stb');if(!e)return;let sk='';try{sk=localStorage.getItem('feom_stb')}catch(x){}
+  if(!DEPO||Math.max(DEPO.pf,DEPO.pd)<80||sk===bugun()){e.hidden=true;return}
+  const w=DEPO.pf>=DEPO.pd,p=Math.min(100,Math.round(w?DEPO.pf:DEPO.pd));
+  e.innerHTML=`<span>⚠ ${w?'Dosya depolama':'Veritabanı'} <b>%${p}</b> doldu — kalan <b>${boyut(Math.max(0,w?DEPO.kf:DEPO.kd))}</b></span><span class="sp"></span><button class="pri" onclick="yt='depo';go('yonet')">Depolamayı Aç</button><button onclick="try{localStorage.setItem('feom_stb',bugun())}catch(x){}this.parentElement.hidden=true">Bugün gösterme</button>`;e.hidden=false}
+async function depoV(m){const {o,plan,ld,lb,dg}=await depoOku(),top=o.dosya_bayt+o.db_bayt,kf=Math.max(0,ld-o.dosya_bayt-dg),kd=Math.max(0,lb-o.db_bayt);
   const bar=(v,l)=>{const p=Math.min(100,v/l*100),k=p>=90?'var(--er)':p>=75?'var(--wa)':'var(--ok)';return `<div class="pb" style="--k:${k}"><b style="width:${p}%"></b></div><div class="mu">%${p.toFixed(1)} dolu · sınır ${boyut(l)}</div>`};
-  m.innerHTML=`<div class="kpis"><div class="card kpi" style="--k:var(--c)"><div class="ic">🗄</div><div class="n" style="font-size:22px">${boyut(o.dosya_bayt)}</div><div class="mu">Dosya depolama · ${nf(o.dosya_adet)} dosya<br>${nf(o.dosya_bayt)} bayt</div>${bar(o.dosya_bayt,ld)}</div>
-  <div class="card kpi" style="--k:var(--c2)"><div class="ic">🧮</div><div class="n" style="font-size:22px">${boyut(o.db_bayt)}</div><div class="mu">Veritabanı<br>${nf(o.db_bayt)} bayt</div>${bar(o.db_bayt,lb)}</div>
+  m.innerHTML=`<div class="kpis"><div class="card kpi" style="--k:var(--c)"><div class="ic">🗄</div><div class="n" style="font-size:22px">${boyut(kf)}</div><div class="mu"><b>KALAN</b> dosya depolama</div><div class="mu">Bu program: ${boyut(o.dosya_bayt)} · ${nf(o.dosya_adet)} dosya${dg?`<br>Diğer projeler: ${boyut(dg)}`:''}</div>${bar(o.dosya_bayt+dg,ld)}</div>
+  <div class="card kpi" style="--k:var(--c2)"><div class="ic">🧮</div><div class="n" style="font-size:22px">${boyut(kd)}</div><div class="mu"><b>KALAN</b> veritabanı alanı</div><div class="mu">Kullanılan: ${boyut(o.db_bayt)}<br>${nf(o.db_bayt)} bayt</div>${bar(o.db_bayt,lb)}</div>
   <div class="card kpi" style="--k:var(--ok)"><div class="ic">📦</div><div class="n" style="font-size:22px">${boyut(top)}</div><div class="mu">Programın toplam kapladığı alan<br>${nf(top)} bayt</div></div></div>
   <div class="card"><h3 style="margin-top:0">Dosya depolamanın dağılımı</h3><div class="tw"><table><thead><tr><th>Bölüm</th><th>Dosya</th><th>Boyut</th><th>Pay</th></tr></thead><tbody>${(o.kategoriler||[]).map(k=>`<tr><td><b>${esc(k.ad)}</b></td><td>${nf(k.adet)}</td><td>${boyut(k.bayt)}</td><td>%${o.dosya_bayt?(k.bayt/o.dosya_bayt*100).toFixed(1):'0'}</td></tr>`).join('')||'<tr><td colspan="4" class="mu">Henüz dosya yok</td></tr>'}</tbody></table></div></div>
-  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Plan sınırları</h3><p class="mu">Ücretsiz planda: dosya depolama 1 GB, veritabanı 500 MB. Planı yükseltirseniz değerleri güncelleyin; çubuklar buna göre hesaplanır. Veritabanı boyutu sistem tablolarını da içerir, Supabase panelindeki değerle birkaç MB oynayabilir.</p>
-  <div class="bar"><label class="ck">Dosya sınırı (MB)</label><input id="ld" type="number" min="1" value="${Math.round(ld/1048576)}" style="width:120px"><label class="ck">Veritabanı sınırı (MB)</label><input id="lb" type="number" min="1" value="${Math.round(lb/1048576)}" style="width:120px">${can('ayar')?'<button class="pri" onclick="limitKaydet()">Kaydet</button>':''}</div></div>`}
-async function limitKaydet(){const {error}=await sb.from('ayarlar').upsert([{anahtar:'limit_dosya_mb',deger:String(parseInt($('#ld').value)||1024)},{anahtar:'limit_db_mb',deger:String(parseInt($('#lb').value)||500)}]);alert(error?error.message:'Kaydedildi.');if(!error)yonetView()}
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Supabase paketiniz</h3>
+  <p class="mu">Supabase paket sınırını dışarıya açmıyor; bu yüzden paketinizi <b>bir kez</b> seçersiniz, paketiniz değişince buradan yeniden seçin. Kalan alan ve %80 üstü uyarı buna göre hesaplanır.</p>
+  <div class="fg"><div><label>Paket</label><select id="pl_t" onchange="planDegis()">${Object.entries(PLANLAR).map(([k,v])=>`<option value="${k}" ${k===plan?'selected':''}>${v.ad}</option>`).join('')}</select></div>
+  <div><label>Dosya depolama sınırı (MB)</label><input id="ld" type="number" min="1" value="${Math.round(ld/1048576)}"></div>
+  <div><label>Veritabanı sınırı (MB)</label><input id="lb" type="number" min="1" value="${Math.round(lb/1048576)}"></div>
+  <div><label>Diğer projelerin dosya kullanımı (MB)</label><input id="dg" type="number" min="0" value="${Math.round(dg/1048576)}"></div></div>
+  <div class="bar">${can('ayar')?'<button class="pri" onclick="limitKaydet()">Kaydet</button>':''}</div>
+  <p class="mu">• Supabase dosya kotasını <b>organizasyon</b> bazında sayar: aynı organizasyondaki diğer projeler (örn. Gezelim Görelim) aynı kotayı paylaşır. Onların kullanımını Supabase'de <i>Organization &gt; Usage</i> sayfasından bakıp "Diğer projeler" kutusuna yazarsanız kalan alan doğru çıkar.<br>• Kota anlık boyuta değil dönem ortalamasına (GB-saat) göre ölçülür; kesin değer için Supabase'deki Usage sayfası esastır. Buradaki rakam programın anlık gerçek kullanımıdır.<br>• Ücretsiz planda kota aşılırsa proje kısıtlanabilir; kullanıcı raporlarına göre bu durumda dosyalara erişim ve silme bile engellenebiliyor. Bu yüzden %80'de uyarı çıkarıyorum.<br>• Veritabanı boyutu sistem tablolarını da içerir, Supabase panelindeki değerle birkaç MB oynayabilir.</p></div>`}
+function planDegis(){const p=PLANLAR[document.getElementById('pl_t').value];if(p&&p.dosya){document.getElementById('ld').value=p.dosya;document.getElementById('lb').value=p.db}}
+async function limitKaydet(){const {error}=await sb.from('ayarlar').upsert([{anahtar:'plan_tur',deger:document.getElementById('pl_t').value},{anahtar:'limit_dosya_mb',deger:String(parseInt(document.getElementById('ld').value)||1024)},{anahtar:'limit_db_mb',deger:String(parseInt(document.getElementById('lb').value)||500)},{anahtar:'diger_dosya_mb',deger:String(parseInt(document.getElementById('dg').value)||0)}]);alert(error?error.message:'Kaydedildi.');if(!error){await depoUyari();yonetView()}}
 
 // ---------- EKİPMAN TAKİBİ (emniyet kemeri, telsiz, diğer listeler) ----------
 let EL=[],EQ=[],eL=null,eF='',eS='',ekAlerts=[],ekPE=[];
