@@ -225,6 +225,20 @@ html{overflow-x:hidden;max-width:100%}td{flex-wrap:wrap}td>*{min-width:0;max-wid
 .bellb{position:relative;padding:8px 12px;font-size:16px}.bellb[hidden]{display:none}.bellb .bd{top:-6px;right:-6px}
 .vpf{width:100%;height:calc(100vh - 230px);min-height:560px;border:1px solid var(--g);border-radius:16px;background:#0b1120;display:block}
 @media(max-width:760px){.vpf{height:calc(100vh - 210px);min-height:520px}}
+.modal .card{max-height:92vh;max-height:calc(100dvh - 24px)}
+.modal .mx{position:sticky;top:0;float:right;z-index:4;width:40px;height:40px;margin:-4px -4px 0 8px;padding:0;border-radius:50%;font-size:18px;line-height:1}
+.modal h3{padding-right:46px}
+.modal .card>.bar:last-child{position:sticky;bottom:-1px;z-index:3;margin:14px -6px 0;padding:12px 6px 8px;background:linear-gradient(to top,#0c1322 72%,transparent)}
+.modal input[type=date],.modal input[type=number],.modal input[type=time]{min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;min-height:44px}
+.modal{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.eqc{padding:0;overflow:hidden}.eqh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.eqm{flex:1;min-width:0}.eqs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.eqs b{font-size:16px}
+.eqt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.eqr{flex:none}.chev{opacity:.6;flex:none}
+.eqd{padding:2px 14px 14px;border-top:1px solid var(--g)}.eqd[hidden]{display:none}
+.fab{position:fixed;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;font-size:30px;line-height:1;padding:0;z-index:30}
+@media(min-width:761px){.fab{bottom:28px;right:28px}}
+@media(max-width:760px){.modal .fg{grid-template-columns:1fr}.ekg{gap:10px}}
+@media(max-width:760px){.phd .pht .mu{display:none}.phd{padding:10px 12px;margin:2px 0 8px}.pic{width:34px;height:34px}.pic svg{width:20px;height:20px}.ekb{padding:8px 10px;font-size:13px;gap:6px;margin:4px 0 8px}.ekb button{padding:6px 10px;font-size:13px}.fab{bottom:calc(100px + env(safe-area-inset-bottom));width:52px;height:52px;font-size:28px;opacity:.94}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style></head><body>
 <div class="safe"></div><div id="app" class="wrap"></div>
@@ -6431,7 +6445,8 @@ const can=p=>!!P[p];
 const bugun=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const kn=c=>{const n=kisi[String(c||'').toUpperCase()];return n?`${n} (${c})`:c};
 async function pg(mk){let out=[],f=0;for(;;){const {data:d,error}=await mk().range(f,f+999);if(error)throw error;out=out.concat(d);if(d.length<1000)return out;f+=1000}}
-function modal(x){const d=document.createElement('div');d.className='modal';d.innerHTML=`<div class="card">${x}</div>`;d.onclick=e=>{if(e.target===d)d.remove()};document.body.appendChild(d);return d}
+function modal(x){const d=document.createElement('div');d.className='modal';d.innerHTML=`<div class="card"><button class="mx" type="button" aria-label="Kapat">✕</button>${x}</div>`;d.onclick=e=>{if(e.target===d)d.remove()};
+  d.querySelector('.mx').onclick=()=>{const c=[...d.querySelectorAll('button')].reverse().find(b=>/^(Vazgeç|Kapat|İptal)/.test(b.textContent.trim()));if(c)c.click();else d.remove()};document.body.appendChild(d);return d}
 
 // ---------- OTURUM ----------
 sb.auth.onAuthStateChange(async ev=>{
@@ -6480,7 +6495,7 @@ const NV=[['ozet','Özet'],['siparis','Siparişler'],['hizmet','Hizmetler'],['va
 const MP=[['ozet','Özet'],['siparis','Sipariş'],['hizmet','Hizmet'],['vardiya','Vardiya']];
 const yetkiY=()=>can('onay')||can('ayar')||can('sil')||can('vardiya');
 function appView(){
-  vpDetach();
+  vpDetach();document.querySelectorAll('.modal').forEach(m=>m.remove());
   const nv=[...NV];if(yetkiY())nv.push(['yonet','Yönetim']);
   const bd=k=>k==='yonet'&&pend?`<i class="bd">${pend}</i>`:'',moreOn=!MP.some(x=>x[0]===tab);
   const ttl=(tab==='yonet'?'Yönetim':(NV.find(x=>x[0]===tab)||[0,''])[1]);
@@ -6496,7 +6511,7 @@ function appView(){
   ({ozet:ozetView,siparis:listView,hizmet:listView,vardiya:vardiyaView,ekipman:ekView,gelen:gelenView,katalog:catView,rapor:repView,yonet:yonetView})[tab]();bellDraw();bannerDraw();stbDraw();
 }
 const go=k=>{tab=k;sub='';try{history.pushState({t:k},'')}catch(e){}appView()};
-window.addEventListener('popstate',e=>{if(!me)return;tab=(e.state&&e.state.t)||'ozet';sub='';appView()});
+window.addEventListener('popstate',e=>{if(!me)return;const ms=document.querySelectorAll('.modal');if(ms.length){ms[ms.length-1].remove();try{history.pushState({t:tab},'')}catch(x){}return}tab=(e.state&&e.state.t)||'ozet';sub='';appView()});
 function pm(b){const p=b.nextElementSibling;document.querySelectorAll('.pm').forEach(x=>{if(x!==p)x.hidden=true});p.hidden=!p.hidden}
 document.addEventListener('click',e=>{if(!e.target.closest('.pmw'))document.querySelectorAll('.pm').forEach(x=>x.hidden=true)});
 function hizliIstek(){if(tab==='siparis'||tab==='hizmet')return istekForm(tab);
@@ -7199,7 +7214,7 @@ async function depoOku(){const [r,a]=await Promise.all([sb.rpc('depolama_ozet'),
 async function depoUyari(){if(!(can('ayar')||can('sil'))){DEPO=null;stbDraw();return}
   try{const {o,ld,lb,dg}=await depoOku();DEPO={pf:(o.dosya_bayt+dg)/ld*100,pd:o.db_bayt/lb*100,kf:ld-o.dosya_bayt-dg,kd:lb-o.db_bayt}}catch(e){DEPO=null}stbDraw()}
 function stbDraw(){const e=document.getElementById('stb');if(!e)return;let sk='';try{sk=localStorage.getItem('feom_stb')}catch(x){}
-  if(!DEPO||Math.max(DEPO.pf,DEPO.pd)<80||sk===bugun()){e.hidden=true;return}
+  if(!DEPO||Math.max(DEPO.pf,DEPO.pd)<80||sk===bugun()||!['ozet','yonet'].includes(tab)){e.hidden=true;return}
   const w=DEPO.pf>=DEPO.pd,p=Math.min(100,Math.round(w?DEPO.pf:DEPO.pd));
   e.innerHTML=`<span>⚠ ${w?'Dosya depolama':'Veritabanı'} <b>%${p}</b> doldu — kalan <b>${boyut(Math.max(0,w?DEPO.kf:DEPO.kd))}</b></span><span class="sp"></span><button class="pri" onclick="yt='depo';go('yonet')">Depolamayı Aç</button><button onclick="try{localStorage.setItem('feom_stb',bugun())}catch(x){}this.parentElement.hidden=true">Bugün gösterme</button>`;e.hidden=false}
 async function depoV(m){const {o,plan,ld,lb,dg}=await depoOku(),top=o.dosya_bayt+o.db_bayt,kf=Math.max(0,ld-o.dosya_bayt-dg),kd=Math.max(0,lb-o.db_bayt);
@@ -7234,7 +7249,7 @@ async function ekUyari(){if(!can('ekipman')){ekAlerts=[];bellDraw();return}
   const o={gecmis:0,yakin:1,tamir:2};ekAlerts.sort((a,b)=>o[a.tur]-o[b.tur]||(a.tur==='tamir'?b.g-a.g:a.g-b.g));bellDraw();bannerDraw()}
 function bellDraw(){const b=document.getElementById('bell');if(!b)return;b.hidden=!ekAlerts.length;const i=b.querySelector('i');if(i)i.textContent=ekAlerts.length}
 function bannerDraw(){const e=document.getElementById('ekb');if(!e)return;let sk='';try{sk=localStorage.getItem('feom_ekb')}catch(x){}
-  if(!ekAlerts.length||sk===bugun()){e.hidden=true;return}
+  if(!ekAlerts.length||sk===bugun()||!['ozet','ekipman'].includes(tab)){e.hidden=true;return}
   const n=t=>ekAlerts.filter(a=>a.tur===t).length,p=[n('gecmis')?`<b>${n('gecmis')}</b> ekipmanın son kullanma tarihi geçmiş`:'',n('yakin')?`<b>${n('yakin')}</b> ekipmanın son kullanma tarihi yaklaşıyor`:'',n('tamir')?`<b>${n('tamir')}</b> ekipman uzun süredir tamirde`:''].filter(Boolean).join(' · ');
   e.innerHTML=`<span>⚠ ${p}</span><span class="sp"></span><button class="pri" onclick="goEk()">Görüntüle</button><button onclick="try{localStorage.setItem('feom_ekb',bugun())}catch(x){}this.parentElement.hidden=true">Bugün gösterme</button>`;e.hidden=false}
 function goEk(){eF='uyari';go('ekipman')}
@@ -7242,9 +7257,10 @@ function ekBildirim(){const T={gecmis:['⛔','Süresi doldu','var(--er)'],yakin:
   const m=modal(`<h3>🔔 Ekipman Uyarıları</h3>${ekAlerts.map(a=>`<div class="li"><span class="chip2" style="--k:${T[a.tur][2]}">${T[a.tur][0]} ${T[a.tur][1]}</span><b>${esc(a.x.seri_no)}</b><span class="mu">${esc(a.l.ad)}</span>${a.x.kullanan_ad?`<span>👤 ${esc(a.x.kullanan_ad)}</span>`:''}<span class="mu">${a.tur==='tamir'?`${a.g} gündür tamirde`:a.g<0?`${-a.g} gün önce doldu (${trT(a.x.son_kullanma_tarihi)})`:`${a.g} gün kaldı (${trT(a.x.son_kullanma_tarihi)})`}</span></div>`).join('')||'<div class="mu">Uyarı yok.</div>'}<div class="bar"><button class="pri" id="u_g">Listeyi Aç</button><button id="u_x">Kapat</button></div>`);
   m.querySelector('#u_x').onclick=()=>m.remove();m.querySelector('#u_g').onclick=()=>{m.remove();goEk()}}
 async function ekView(){const m=$('#main');m.innerHTML='<div class="mu">Yükleniyor…</div>';
+  $('#acts').innerHTML=can('ekipman')?`<button class="pri" onclick="ekForm()">＋ Ekipman Ekle</button>`:'';
   try{await ekLoad();await vpLoad().catch(()=>{});ekPE=planPeople()}catch(e){return m.innerHTML=`<p class="warn">${esc(e.message)}</p>`}
   $('#acts').innerHTML=can('ekipman')?`<button class="pri" onclick="ekForm()">＋ Ekipman Ekle</button><div class="pmw"><button onclick="pm(this)">⋯ Liste işlemleri ▾</button><div class="pm" hidden><button onclick="ekListeler()">⚙ Listeleri Düzenle</button><button onclick="ekImpPick()">📥 Excel İçe Aktar</button><button onclick="ekExp()">📤 Excel'e Aktar</button></div></div>`:`<button onclick="ekExp()">📤 Excel'e Aktar</button>`;
-  m.innerHTML=`<div class="bar"><input id="q" placeholder="Seri no, kişi, marka, model ara" style="flex:1;min-width:200px"><select id="ekS"><option value="">↕ Varsayılan sıra</option><option value="seri">Seri no</option><option value="skt">Son kullanma tarihi</option><option value="kisi">Kullanan kişi</option><option value="durum">Durum</option></select></div><div id="ekst" class="sub"></div><div id="g" class="ekg"></div>`;
+  m.innerHTML=`<div class="bar"><input id="q" placeholder="Seri no, kişi, marka, model ara" style="flex:1 1 150px;min-width:0"><select id="ekS" style="flex:0 0 auto;width:auto;max-width:44%"><option value="">↕ Sıra</option><option value="seri">Seri no</option><option value="skt">Son kullanma</option><option value="kisi">Kişi</option><option value="durum">Durum</option></select></div><div id="ekst" class="sub"></div><div id="g" class="ekg"></div>${can('ekipman')?'<button class="fab pri" onclick="ekForm()" aria-label="Ekipman ekle">＋</button>':''}`;
   $('#q').oninput=ekDraw;$('#ekS').onchange=e=>{eS=e.target.value;ekDraw()};$('#ekS').value=eS;ekDraw()}
 function ekDraw(){const l=EL.find(x=>x.id===eL);
   $('#sub').innerHTML=EL.map(x=>`<button class="sb ${x.id===eL?'on':''}" style="--k:var(--c)" onclick="eL=${x.id};eF='';ekDraw()">${esc(x.simge||'🧰')} ${esc(x.ad)}<b>${EQ.filter(q=>q.liste_id===x.id).length}</b></button>`).join('')||'<span class="mu">Henüz liste yok.</span>';
@@ -7256,15 +7272,18 @@ function ekDraw(){const l=EL.find(x=>x.id===eL);
   const qs=($('#q')?.value||'').toLowerCase(),so=eS||(l.son_kullanma_takip?'skt':'seri');
   const v=all.filter(f[eF]||f['']).filter(q=>!qs||[q.seri_no,q.marka,q.model,q.tanim,q.kullanan_ad,q.ekip,q.notu].join(' ').toLowerCase().includes(qs)).sort((a,b)=>so==='skt'?String(a.son_kullanma_tarihi||'9999').localeCompare(String(b.son_kullanma_tarihi||'9999')):so==='kisi'?String(a.kullanan_ad||'~').localeCompare(String(b.kullanan_ad||'~'),'tr'):so==='durum'?a.durum.localeCompare(b.durum):String(a.seri_no).localeCompare(String(b.seri_no),'tr',{numeric:true}));
   $('#g').innerHTML=v.map(q=>ekCard(q,l)).join('')||'<div class="card mu">Bu süzgeçte kayıt yok.</div>'}
-const ekCard=(x,l)=>{const d=EKD[x.durum],g=gunFark(x.son_kullanma_tarihi),skt=l.son_kullanma_takip||x.son_kullanma_tarihi;
+const ekOpen=new Set();
+function ekTgl(id){ekOpen.has(id)?ekOpen.delete(id):ekOpen.add(id);ekDraw()}
+const ekCard=(x,l)=>{const d=EKD[x.durum],g=gunFark(x.son_kullanma_tarihi),skt=l.son_kullanma_takip||x.son_kullanma_tarihi,open=ekOpen.has(x.id),tg=x.tamir_giris?-gunFark(x.tamir_giris):null;
   const sk=!skt?'':(!x.son_kullanma_tarihi?'<span class="mu">SKT girilmemiş</span>':`<span class="chip2" style="--k:${g<0?'var(--er)':g<=l.uyari_gun?'var(--wa)':'var(--ok)'}">${g<0?`⛔ ${-g} gün önce doldu`:g===0?'⏰ bugün doluyor':`⏰ ${g} gün kaldı`}</span>`);
-  return `<div class="card eqc ${x.durum==='pasif'?'dim':''}" style="--k:${d[1]}"><div class="oh"><b>${esc(x.seri_no)}</b><span class="sp"></span><span class="chip2" style="--k:${d[1]}">${d[2]} ${d[0]}</span></div>
-<div>${esc([x.marka,x.model].filter(Boolean).join(' · '))||'<span class="mu">Marka / model girilmemiş</span>'}</div>${x.tanim?`<div class="mu">${esc(x.tanim)}</div>`:''}
+  const kisa=skt&&x.son_kullanma_tarihi?`<span class="chip2 eqr" style="--k:${g<0?'var(--er)':g<=l.uyari_gun?'var(--wa)':'var(--ok)'}">${g<0?`⛔ ${-g} g geçti`:g===0?'⏰ bugün':`⏰ ${g} g`}</span>`:(x.durum==='tamirde'&&tg!=null?`<span class="chip2 eqr" style="--k:var(--wa)">🔧 ${tg} g</span>`:'');
+  return `<div class="card eqc ${x.durum==='pasif'?'dim':''} ${open?'open':''}" style="--k:${d[1]}"><div class="eqh" onclick="ekTgl(${x.id})"><div class="eqm"><div class="eqs"><b>${esc(x.seri_no)}</b><span class="chip2" style="--k:${d[1]}">${d[2]} ${d[0]}</span></div><div class="mu eqt">${esc([x.marka,x.model].filter(Boolean).join(' '))||'—'}${l.kullanici_takip&&x.kullanan_ad?` · 👤 ${esc(x.kullanan_ad)}`:''}</div></div>${kisa}<span class="chev">${open?'▴':'▾'}</span></div>
+<div class="eqd" ${open?'':'hidden'}>${x.tanim?`<div class="mu">${esc(x.tanim)}</div>`:''}
 ${l.kullanici_takip?`<div style="margin:6px 0">👤 ${x.kullanan_ad?`<b>${esc(x.kullanan_ad)}</b>${x.ekip?` <span class="mu">(${esc(x.ekip)})</span>`:''}`:'<span class="mu">Kullanan yok</span>'}</div>`:''}
 ${l.uretim_takip||x.uretim_tarihi?`<div class="mu">🏭 Üretim: ${trT(x.uretim_tarihi)}</div>`:''}${skt?`<div class="mu">📅 Son kullanma: ${trT(x.son_kullanma_tarihi)}</div><div style="margin:4px 0">${sk}</div>`:''}
-${x.durum==='tamirde'?`<div style="margin:4px 0">🔧 ${trT(x.tamir_giris)} tarihinden beri tamirde (${x.tamir_giris?-gunFark(x.tamir_giris):'?'} gün)${x.tamir_yeri?` · ${esc(x.tamir_yeri)}`:''}${x.tamir_notu?`<div class="mu">${esc(x.tamir_notu)}</div>`:''}</div>`:''}
+${x.durum==='tamirde'?`<div style="margin:4px 0">🔧 ${trT(x.tamir_giris)} tarihinden beri tamirde (${tg!=null?tg:'?'} gün)${x.tamir_yeri?` · ${esc(x.tamir_yeri)}`:''}${x.tamir_notu?`<div class="mu">${esc(x.tamir_notu)}</div>`:''}</div>`:''}
 ${x.notu?`<div class="mu">📝 ${esc(x.notu)}</div>`:''}
-<div class="ac">${can('ekipman')?`${l.kullanici_takip&&x.durum!=='tamirde'?`<button class="pri" onclick="ekAta(${x.id})">👤 ${x.kullanan_ad?'Değiştir':'Ata'}</button>`:''}${l.tamir_takip?(x.durum==='tamirde'?`<button class="pri" onclick="ekDon(${x.id})">✅ Tamirden Geldi</button>`:`<button onclick="ekTamir(${x.id})">🔧 Tamire Gitti</button>`):''}${x.durum!=='elimde'&&x.durum!=='tamirde'?`<button onclick="ekElimde(${x.id})">📦 Elimde</button>`:''}<button onclick="ekForm(${x.id})">✏️</button>`:''}<button onclick="ekGecmis(${x.id})">📜</button>${can('sil')?`<button class="r" onclick="ekSil(${x.id})">🗑</button>`:''}</div></div>`};
+<div class="ac">${can('ekipman')?`${l.kullanici_takip&&x.durum!=='tamirde'?`<button class="pri" onclick="ekAta(${x.id})">👤 ${x.kullanan_ad?'Değiştir':'Ata'}</button>`:''}${l.tamir_takip?(x.durum==='tamirde'?`<button class="pri" onclick="ekDon(${x.id})">✅ Tamirden Geldi</button>`:`<button onclick="ekTamir(${x.id})">🔧 Tamire Gitti</button>`):''}${x.durum!=='elimde'&&x.durum!=='tamirde'?`<button onclick="ekElimde(${x.id})">📦 Elimde</button>`:''}<button onclick="ekForm(${x.id})">✏️ Düzenle</button>`:''}<button onclick="ekGecmis(${x.id})">📜 Geçmiş</button>${can('sil')?`<button class="r" onclick="ekSil(${x.id})">🗑</button>`:''}</div></div></div>`};
 async function ekLog(id,olay,aciklama,kisi,tarih){await sb.from('ekipman_hareket').insert({ekipman_id:id,olay,aciklama:aciklama||null,kisi:kisi||null,tarih:tarih||bugun(),yapan_ad:me.full_name||me.email})}
 const ekPers=(sel)=>`<select id="${sel}"><option value="">— listeden seç ya da aşağıya elle yaz —</option>${ekPE.filter(p=>p.aktif!==false).map(p=>`<option value="${p.id}" data-a="${esc(p.ad)}" data-e="${esc(p.ekip||'')}">${esc(p.ad)}${p.ekip?` (${esc(p.ekip)})`:''}</option>`).join('')}</select>`;
 const ekEkipler=()=>[...new Set(ekPE.map(p=>p.ekip).filter(Boolean))];
@@ -7272,7 +7291,7 @@ function ekBagla(m,ps,ad,ek){const q=s=>m.querySelector(s);q(ps).onchange=()=>{c
 function ekForm(id){const x=id?EQ.find(r=>r.id===id):null,l=EL.find(y=>y.id===(x?x.liste_id:eL));if(!l)return alert('Önce bir liste seçin.');
   const e=!!x,r=x||{durum:'elimde'},f=(i,t,v,ty='text',w='')=>`<div class="${w}"><label>${t}</label><input id="${i}" type="${ty}" value="${esc(v??'')}"></div>`;
   const m=modal(`<h3>${e?'✏️ Ekipmanı Düzenle':'＋ Ekipman Ekle'} · ${esc(l.ad)}</h3><div class="fg">${f('e_sn','Seri no *',r.seri_no)}<div><label>Durum</label><select id="e_du">${Object.entries(EKD).map(([k,v])=>`<option value="${k}" ${k===r.durum?'selected':''}>${v[2]} ${v[0]}</option>`).join('')}</select></div>${f('e_ma','Marka',r.marka)}${f('e_mo','Model',r.model)}${f('e_ta','Tanım / açıklama',r.tanim,'text','w')}
-  ${l.kullanici_takip?`<div class="w"><label>Kullanan kişi</label>${ekPers('e_p')}<input id="e_ka" placeholder="veya kişi adını yazın" value="${esc(r.kullanan_ad||'')}" style="margin-top:6px"></div><div class="w"><label>Ekip (isteğe bağlı)</label><input id="e_ek" list="e_el" value="${esc(r.ekip||'')}"><datalist id="e_el">${ekEkipler().map(z=>`<option value="${esc(z)}">`).join('')}</datalist></div>`:''}
+  ${l.kullanici_takip?`<div class="w"><label>Kullanan kişi</label>${ekPers('e_p')}<input id="e_ka" placeholder="veya kişi adını yazın" value="${esc(r.kullanan_ad||'')}" style="margin-top:6px"></div><div class="w"><label>Ekip (isteğe bağlı)</label><input id="e_ek" list="e_el" placeholder="Ekip seçin veya yazın" value="${esc(r.ekip||'')}"><datalist id="e_el">${ekEkipler().map(z=>`<option value="${esc(z)}">`).join('')}</datalist></div>`:''}
   ${l.uretim_takip?f('e_ur','Üretim tarihi',r.uretim_tarihi,'date'):''}${l.son_kullanma_takip?f('e_sk','Son kullanma tarihi',r.son_kullanma_tarihi,'date'):''}
   ${l.tamir_takip?`${f('e_tg','Tamire giriş tarihi',r.tamir_giris,'date')}${f('e_ty','Tamir yeri / servis',r.tamir_yeri)}${f('e_tn','Arıza / tamir notu',r.tamir_notu,'text','w')}`:''}${f('e_nt','Not',r.notu,'text','w')}</div>
   <div class="bar"><button class="pri" id="e_ok">Kaydet</button><button class="r" id="e_x">Vazgeç</button></div>`);
