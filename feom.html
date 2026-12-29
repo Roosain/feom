@@ -5099,7 +5099,7 @@ function vpMount(root, OPTS) {
             });
             return out;
         }
-        // Bayramdan geriye/ileriye doğru ilk yıllık izni arar; arada çalışma varsa birleştirme sayılmaz. Arife ve hafta tatili atlanır.
+        // Bayramdan geriye/ileriye doğru ilk yıllık izni arar; arada çalışma varsa birleştirme sayılmaz. Arife atlanır; boş gün ve hafta tatili aramayı kesmez.
         function findIzin(member, from, step, limit) {
             for (let i = 1; i <= 4; i++) {
                 const iso = isoFromNum(dayNum(from) + step * i);
@@ -5108,14 +5108,9 @@ function vpMount(root, OPTS) {
                 const f = getNobetFlags(member, iso);
                 if (f.hasX || f.hasGorevli || f.hasDurus) return null;
                 if (f.hasIzin) return iso <= limit ? iso : null;
-                if (!hasHT(member, iso) && !f.hasRT) return null;
             }
             return null;
         }
-        const hasHT = (member, iso) => member.pids.some(id => {
-            for (let sl = 0; sl < SLOTS_PER_DAY; sl++) if ((state.cells[id] || {})[`${iso}:${sl}`]?.t === 'HT') return true;
-            return false;
-        });
         // Eski kuralla (her tatil günü) sayılmış olan adet: toplamlar değişmesin diye bir kez devire eklenir
         function oldIzinCount(member) {
             const dates = new Set();
