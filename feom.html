@@ -1696,7 +1696,7 @@ async function ozetView(){
       pg(()=>sb.from('receipts').select('adet,tarih').gte('tarih',ay).order('id')),
       sb.from('receipts').select('*,orders(talep_no,km_kodu,tanim,tanim2)').order('created_at',{ascending:false}).limit(8),
       sb.from('orders').select('talep_no,km_kodu,tanim,tanim2,tip,miktar,created_at').order('son_hareket',{ascending:false}).limit(8),c(sb.from('istekler').select('id',{count:'exact',head:true}).in('durum',['bekliyor','kismi'])),c(sb.from('tutanaklar').select('id',{count:'exact',head:true}).eq('durum','bekliyor'))]);
-    const KP=[...(can('ekipman')?[['🛡','Ekipman Uyarısı',ekAlerts.length,'var(--wa)','ekipman']]:[]),['📝','Bekleyen İstek',ist,'var(--c2)','istek'],['📄','Bekleyen Tutanak',tp,'var(--pk)','tut'],['🛒','Açık Sipariş',a,'var(--c)','siparis'],['🧩','Kısmi Gelen',k,'var(--pk)','siparis'],['🛠','Hizmette',h,'var(--c2)','hizmet'],['❗','Eksik Bilgi (hizmet)',e,'var(--er)','hizmet'],['📥','Bu Ay Gelen Adet',rc.reduce((s,x)=>s+x.adet,0),'var(--ok)','gelen'],['🗓','Son 7 Gün Teslimat',rc.filter(x=>x.tarih>=hf).length,'var(--wa)','gelen']];
+    const KP=[...(can('ekipman')?[['🛡','Ekipman Uyarısı',ekAlerts.length,'var(--wa)','ekipman']]:[]),['📝','Bekleyen İstek',ist,'var(--c2)','istek'],['🛒','Açık Sipariş',a,'var(--c)','siparis'],['🧩','Kısmi Gelen',k,'var(--pk)','siparis'],['🛠','Hizmette',h,'var(--c2)','hizmet'],['❗','Eksik Bilgi (hizmet)',e,'var(--er)','hizmet'],['📥','Bu Ay Gelen Adet',rc.reduce((s,x)=>s+x.adet,0),'var(--ok)','gelen'],['🗓','Son 7 Gün Teslimat',rc.filter(x=>x.tarih>=hf).length,'var(--wa)','gelen']];
     $('#kp').innerHTML=KP.map(([i,t,v,col,to])=>`<div class="card kpi" style="--k:${col}" onclick="${to==='istek'?'goIstek()':to==='tut'?'goTut()':to==='ekipman'?'goEk()':`go('${to}')`}"><div class="ic">${i}</div><div class="n" data-v="${v}">0</div><div class="mu">${t}</div></div>`).join('');
     document.querySelectorAll('.n').forEach(cnt);
     $('#l1').innerHTML=(l1.data||[]).map(x=>`<div class="li"><b>${x.tarih}</b><span>${x.adet} adet</span><span class="led h_${x.hedef}">${HL[x.hedef]}</span><span>${esc(x.orders?.km_kodu)} · ${esc(x.orders?.tanim2||x.orders?.tanim)}</span></div>`).join('')||'<span class="mu">Henüz teslimat yok</span>';
@@ -1713,7 +1713,7 @@ const eks=r=>r.tip==='hizmet'&&(!r.tamir_km||!r.seri_no);
 const okf=(r,k)=>!k||(k==='akt'?['bekleyen','kismi','eksik'].includes(r.durum):k==='!'?(r.durum==='eksik'||eks(r)):r.durum===k);
 let F={},IS=[],kmC=null;
 const fkey=()=>'feom_f_'+tab;
-function loadF(){try{F=JSON.parse(localStorage.getItem(fkey())||'{}')}catch(e){F={}}F={sort:'akt',dir:'desc',mm:'',te:'',d1:'',d2:'',...F};sub=F.sub??'akt';if(sub==='!'&&tab!=='hizmet')sub='akt'}
+function loadF(){try{F=JSON.parse(localStorage.getItem(fkey())||'{}')}catch(e){F={}}F={sort:'akt',dir:'desc',mm:'',te:'',d1:'',d2:'',...F};sub=F.sub??'akt';if((sub==='!'||sub==='bekleyen')&&tab!=='hizmet')sub='akt'}
 function saveF(){F.sub=sub;try{localStorage.setItem(fkey(),JSON.stringify(F))}catch(e){}}
 const isMob=()=>matchMedia('(max-width:768px)').matches;
 matchMedia('(max-width:768px)').addEventListener('change',()=>{if(['siparis','hizmet'].includes(tab)&&$('#tb'))draw()});
@@ -1754,7 +1754,7 @@ async function listView(){
   $('#fr').onclick=()=>{F.mm=F.te=F.d1=F.d2='';Object.keys(FM).forEach(id=>$('#'+id).value='');$('#q').value='';saveF();draw()};
   dirBtn();if(F.mm||F.te||F.d1||F.d2)$('#fp').hidden=false;draw();
 }
-function subDraw(){$('#sub').innerHTML=SUBS.filter(x=>x[0]!=='!'||tab==='hizmet').map(([k,t,c])=>`<button class="sb ${k===sub?'on':''}" style="--k:${c}" onclick="sub='${k}';saveF();draw()">${(tab==='hizmet'&&HZ[k])||t}<b>${k==='istek'?IS.filter(x=>['bekliyor','kismi'].includes(x.durum)).length:data.filter(r=>okf(r,k)).length}</b></button>`).join('')}
+function subDraw(){$('#sub').innerHTML=SUBS.filter(x=>tab==='hizmet'||(x[0]!=='!'&&x[0]!=='bekleyen')).map(([k,t,c])=>`<button class="sb ${k===sub?'on':''}" style="--k:${c}" onclick="sub='${k}';saveF();draw()">${tab==='hizmet'?HZ[k]||t:k==='akt'?'Bekleyen':t}<b>${k==='istek'?IS.filter(x=>['bekliyor','kismi'].includes(x.durum)).length:data.filter(r=>okf(r,k)).length}</b></button>`).join('')}
 function draw(){subDraw();const ist=sub==='istek';if(ist)araNot(false);$('#ireq').hidden=!ist;if(ist){$('#tbw').hidden=true;$('#cards').hidden=true;return istekDraw()}const v=view(),mb=isMob();$('#cnt').textContent=v.length+' kayıt';araNot(VY);
   $('#fc').textContent=['mm','te','d1','d2'].filter(k=>F[k]).length?`(${['mm','te','d1','d2'].filter(k=>F[k]).length})`:'';
   $('#tbw').hidden=mb;$('#cards').hidden=!mb;
@@ -3137,6 +3137,8 @@ function vpMount(root, OPTS) {
                 nobetHiddenPids: Array.isArray(raw.nobetHiddenPids) ? raw.nobetHiddenPids.map(String) : [],
                 nobetExtraMembers: Array.isArray(raw.nobetExtraMembers) ? raw.nobetExtraMembers : [],
                 nobetBase: raw.nobetBase || '',
+                izinKural: raw.izinKural === 2 ? 2 : 0,
+                arifeOk: raw.arifeOk || '',
                 nobetList: Array.isArray(raw.nobetList) ? raw.nobetList.filter(e => e && e.id && e.name).map(e => ({ id: String(e.id), name: String(e.name), pids: (Array.isArray(e.pids) ? e.pids : []).map(String) })) : null,
                 groups: safeGroups,
                 cells: (raw.cells && typeof raw.cells === 'object') ? raw.cells : {}
@@ -3399,7 +3401,7 @@ function vpMount(root, OPTS) {
             return {
                 v: 2, groups: state.groups, holidays: state.holidays, minShift: state.minShift, cells: packCells(state.cells),
                 nobetOffsets: state.nobetOffsets || {}, nobetOrder: state.nobetOrder || [],
-                nobetHiddenPids: state.nobetHiddenPids || [], nobetExtraMembers: state.nobetExtraMembers || [], nobetBase: state.nobetBase || '', nobetList: ensureNobetList()
+                nobetHiddenPids: state.nobetHiddenPids || [], nobetExtraMembers: state.nobetExtraMembers || [], nobetBase: state.nobetBase || '', izinKural: state.izinKural || 0, arifeOk: state.arifeOk || '', nobetList: ensureNobetList()
             };
         }
 
@@ -3429,7 +3431,7 @@ function vpMount(root, OPTS) {
                     groups: veri.groups, holidays: veri.holidays, minShift: veri.minShift,
                     cells: veri.v === 2 ? unpackCells(veri.cells) : (veri.cells || {}),
                     nobetOffsets: veri.nobetOffsets, nobetOrder: veri.nobetOrder,
-                    nobetHiddenPids: veri.nobetHiddenPids, nobetExtraMembers: veri.nobetExtraMembers, nobetBase: veri.nobetBase, nobetList: veri.nobetList
+                    nobetHiddenPids: veri.nobetHiddenPids, nobetExtraMembers: veri.nobetExtraMembers, nobetBase: veri.nobetBase, izinKural: veri.izinKural, arifeOk: veri.arifeOk, nobetList: veri.nobetList
                 };
             } else {
                 base = createDefaultState();
@@ -3495,12 +3497,24 @@ function vpMount(root, OPTS) {
             updateNobetUndoBtn();
             renderAllBlocks();
             if (veri && Array.isArray(veri.groups) && veri.groups.length) {
+                if (state.nobetBase && state.izinKural !== 2) {
+                    state.nobetOffsets = state.nobetOffsets || {};
+                    ensureNobetList().forEach(e => {
+                        const n = oldIzinCount(e);
+                        if (!n) return;
+                        const off = state.nobetOffsets[e.id] || (state.nobetOffsets[e.id] = {});
+                        off.izinMerge = (parseInt(off.izinMerge, 10) || 0) + n;
+                    });
+                }
+                const yeniKural = state.izinKural !== 2;
+                state.izinKural = 2;
                 if (!state.nobetBase) {
                     saveNobetPrevSnapshot();
                     state.nobetBase = '2026-10-29';
                     syncNobetToExcel20261029(true);
                 }
-                if (!veri.nobetList) { lastSavedJson = ''; saveState(); }
+                if (!veri.nobetList || yeniKural) { lastSavedJson = ''; saveState(); }
+                if (!READONLY && bekleyenArife()) showToast('Arife nöbeti otomatik sayılmaz: Nöbet & Bayram ekranından elle girin');
             }
         }
 
@@ -5011,6 +5025,21 @@ function vpMount(root, OPTS) {
             return null;
         }
 
+        function todayIso() { const t = new Date(); return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+        const arifeler = () => Object.keys(state.holidays || {}).sort().filter(d => state.holidays[d].type === 'half' && /ramazan|kurban/i.test(state.holidays[d].name || ''));
+        function bekleyenArife() {
+            const d = arifeler().filter(x => x > '2026-10-29' && x <= todayIso()).pop();
+            return d && d > (state.arifeOk || '') ? d : null;
+        }
+        function arifeNotu(isLight) {
+            const due = bekleyenArife(), next = arifeler().find(x => x > todayIso());
+            const tr = d => `${trFromNum(dayNum(d))} ${escapeHtml(state.holidays[d].name)}`;
+            return `<div class="p-2.5 rounded-lg flex flex-wrap items-center justify-between gap-2 text-[11px]" style="border:1px solid rgba(217,119,6,${due ? .7 : .35});${due ? nobetTone('warn', isLight) : ''}">
+                <span><b>⚠ Arife günü otomatik sayılmaz, elle girmelisiniz</b> (kişinin ismine tıklayın, “Arefe” sayısını artırın). ${due ? `Girilmesi beklenen: <b>${tr(due)}</b>.` : next ? `Sıradaki arife: ${tr(next)}.` : ''}</span>
+                ${due && !READONLY ? `<button type="button" id="arifeOkBtn" data-d="${due}" class="emboss-btn bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold px-3 py-1 rounded-lg cursor-pointer">Girdim</button>` : ''}
+            </div>`;
+        }
+
         function getPersonDayFlags(pid, iso) {
             const pMap = state.cells[pid] || {};
             let hasX = false, hasDurus = false, hasGorevli = false, hasIzin = false, hasRT = false, xSlots = 0;
@@ -5056,6 +5085,52 @@ function vpMount(root, OPTS) {
                 out.xSlots = Math.max(out.xSlots, f.xSlots);
             });
             return out;
+        }
+
+        const IZIN_BASE = '2026-10-29';   // bu tarihe kadarki sayılar Excel tablosundan gelir
+        function bayramBlocks() {
+            const out = [];
+            Object.keys(state.holidays || {}).sort().forEach(iso => {
+                const h = state.holidays[iso];
+                if (!h || h.type !== 'full' || !/ramazan|kurban/i.test(h.name || '')) return;
+                const prev = out[out.length - 1];
+                if (prev && dayNum(iso) - dayNum(prev.days[prev.days.length - 1]) === 1) prev.days.push(iso);
+                else out.push({ name: String(h.name).replace(/\s*\d\.\s*Gün.*$/i, ''), days: [iso] });
+            });
+            return out;
+        }
+        // Bayramdan geriye/ileriye doğru ilk yıllık izni arar; arada çalışma varsa birleştirme sayılmaz. Arife ve hafta tatili atlanır.
+        function findIzin(member, from, step, limit) {
+            for (let i = 1; i <= 4; i++) {
+                const iso = isoFromNum(dayNum(from) + step * i);
+                const hol = getHoliday(iso);
+                if (hol && hol.type === 'half' && /ramazan|kurban/i.test(hol.name || '')) continue;
+                const f = getNobetFlags(member, iso);
+                if (f.hasX || f.hasGorevli || f.hasDurus) return null;
+                if (f.hasIzin) return iso <= limit ? iso : null;
+                if (!hasHT(member, iso) && !f.hasRT) return null;
+            }
+            return null;
+        }
+        const hasHT = (member, iso) => member.pids.some(id => {
+            for (let sl = 0; sl < SLOTS_PER_DAY; sl++) if ((state.cells[id] || {})[`${iso}:${sl}`]?.t === 'HT') return true;
+            return false;
+        });
+        // Eski kuralla (her tatil günü) sayılmış olan adet: toplamlar değişmesin diye bir kez devire eklenir
+        function oldIzinCount(member) {
+            const dates = new Set();
+            member.pids.forEach(id => Object.keys(state.cells[id] || {}).forEach(k => dates.add(k.split(':')[0])));
+            Object.keys(state.holidays || {}).forEach(d => dates.add(d));
+            let n = 0;
+            dates.forEach(iso => {
+                const hol = getHoliday(iso);
+                if (iso > IZIN_BASE || !hol || hol.type !== 'full') return;
+                const f = getNobetFlags(member, iso);
+                if (f.hasX || f.hasGorevli) return;
+                const near = d => { const x = isoFromNum(dayNum(iso) + d); return !getHoliday(x) && getNobetFlags(member, x).hasIzin; };
+                if (near(-1) || near(1)) n++;
+            });
+            return n;
         }
 
         function computeNobetTracking(upTo) {
@@ -5135,30 +5210,19 @@ function vpMount(root, OPTS) {
                         }
                     }
 
-                    // İzin birleştirmesi: resmi tatilde çalışmıyorsa (RT veya boş/izinli) ve hemen önceki veya sonraki gün İZİN kullanıldıysa +1
-                    if (isFullHol && !isDuty) {
-                        const n = dayNum(iso);
-                        const prevIso = isoFromNum(n - 1);
-                        const nextIso = isoFromNum(n + 1);
-                        const prevHol = getHoliday(prevIso);
-                        const nextHol = getHoliday(nextIso);
-                        const hasPrevIzin = !prevHol && getNobetFlags(member, prevIso).hasIzin;
-                        const hasNextIzin = !nextHol && getNobetFlags(member, nextIso).hasIzin;
-                        if (hasPrevIzin || hasNextIzin) {
-                            izinMergeAuto++;
-                            const side = (hasPrevIzin && hasNextIzin)
-                                ? `Önceki (${trFromNum(n - 1).slice(0, 5)}) ve sonraki (${trFromNum(n + 1).slice(0, 5)}) gün İZİN`
-                                : (hasPrevIzin
-                                    ? `Önceki gün (${trFromNum(n - 1).slice(0, 5)}) İZİN`
-                                    : `Sonraki gün (${trFromNum(n + 1).slice(0, 5)}) İZİN`);
-                            izinMergeDetails.push({
-                                iso,
-                                n,
-                                holName: hol.name,
-                                detail: fl.hasRT ? `Resmi Tatil izni + ${side}` : `Çalışmadı + ${side}`
-                            });
-                        }
-                    }
+                });
+
+                // İzin birleştirmesi: Ramazan/Kurban bayramının öncesine veya sonrasına, arada işe gelmeden yıllık izin eklenirse bayram başına +1
+                const limit = upTo || today;
+                bayramBlocks().forEach(b => {
+                    if (b.days[0] <= IZIN_BASE || b.days[0] > limit) return;
+                    const before = !getNobetFlags(member, b.days[0]).hasX && !getNobetFlags(member, b.days[0]).hasGorevli && findIzin(member, b.days[0], -1, limit);
+                    const last = b.days[b.days.length - 1];
+                    const after = !getNobetFlags(member, last).hasX && !getNobetFlags(member, last).hasGorevli && findIzin(member, last, 1, limit);
+                    if (!before && !after) return;
+                    izinMergeAuto++;
+                    const side = [before ? `öncesinde (${trFromNum(dayNum(before)).slice(0, 5)}) İZİN` : '', after ? `sonrasında (${trFromNum(dayNum(after)).slice(0, 5)}) İZİN` : ''].filter(Boolean).join(' ve ');
+                    izinMergeDetails.push({ iso: b.days[0], n: dayNum(b.days[0]), holName: b.name, detail: `Bayram ${side}` });
                 });
 
                 rows.push({
@@ -5345,30 +5409,23 @@ function vpMount(root, OPTS) {
             if (!active(row) && rows.some(active)) return null;
             const list = rows.filter(active).map(x => x[col]);
             const min = Math.min(...list), max = Math.max(...list);
-            return max > min ? (row[col] - min) / (max - min) : 1;
+            return max > min ? (row[col] - min) / (max - min) : 0.5;
         }
         function nobetOrderBg(rows, row, col, isLight) {
             const t = nobetRatio(rows, row, col);
             if (t === null) return '';
-            const hue = Math.round(t * 125);
-            return isLight ? `background:hsl(${hue} 75% 72%);color:#111827;` : `background:hsl(${hue} 60% 27%);color:#fff;`;
+            if (t <= 0) return nobetTone('low', isLight);
+            if (t >= 1) return nobetTone('high', isLight);
+            return '';
+        }
+
+        function nobetTone(kind, isLight) {
+            const c = { low: ['220,38,38', '#991b1b', '#fca5a5'], high: ['22,163,74', '#166534', '#86efac'], warn: ['217,119,6', '#92400e', '#fcd34d'] }[kind];
+            return `background:rgba(${c[0]},${isLight ? 0.11 : 0.15});color:${isLight ? c[1] : c[2]};`;
         }
 
         function nobetHeatBg(val, maxVal, isLight) {
-            if (!val || val <= 0) {
-                return isLight
-                    ? 'background:rgba(169,208,142,0.55);color:#1e293b;'
-                    : 'background:rgba(16,185,129,0.22);color:#d1fae5;';
-            }
-            const ratio = maxVal > 0 ? Math.min(1, val / maxVal) : 0;
-            if (ratio >= 0.75) {
-                return isLight
-                    ? 'background:rgba(244,176,132,0.65);color:#7c2d12;'
-                    : 'background:rgba(249,115,22,0.28);color:#ffedd5;';
-            }
-            return isLight
-                ? 'background:rgba(189,215,238,0.6);color:#1e3a8a;'
-                : 'background:rgba(56,189,248,0.22);color:#e0f2fe;';
+            return nobetTone(val > 0 ? 'warn' : 'high', isLight);
         }
 
         function openNobetModal() {
@@ -5594,16 +5651,17 @@ function vpMount(root, OPTS) {
             const maxBayramAll = Math.max(...data.rows.map(r => Math.max(r.b1, r.b2, r.b3, r.b4)), 1);
 
             let h = `
+                ${arifeNotu(isLight)}
                 ${data.nextPerson ? `
-                <div class="p-3 rounded-xl border border-emerald-400/55 bg-emerald-500/15 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-lg">👑</span>
+                <div role="alert" class="p-3 rounded-lg flex flex-wrap items-center justify-between gap-2" style="border:1px solid rgba(217,119,6,.55);border-left:5px solid #d97706;background:rgba(217,119,6,${isLight ? 0.10 : 0.13});">
+                    <div class="flex items-center gap-3">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
                         <div>
-                            <div class="text-[10.5px] font-bold uppercase tracking-wide text-emerald-300">Sıradaki Nöbetçi (Resmi Tatil)</div>
+                            <div class="text-[11px] font-bold" style="color:${isLight ? '#92400e' : '#fcd34d'}">Dikkat: sıradaki resmi tatil nöbeti</div>
                             <div class="text-sm font-extrabold">${escapeHtml(data.nextPerson.name)} <span class="text-xs font-semibold opacity-80">• ${data.nextPerson.rt} kez resmi tatil nöbeti</span></div>
                         </div>
                     </div>
-                    <span class="text-[10.5px] font-semibold opacity-80">En az resmi tatil nöbeti tutan (eşitlikte listede ilk sıradaki) kişi öne çıkarılır.</span>
+                    <span class="text-[10.5px] font-semibold opacity-80">En az resmi tatil nöbeti tutan kişidir (eşitlikte listede önde olan).</span>
                 </div>` : ''}
                 <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-85 px-1">
                     <span><b>Son Güncelleme Tarihi:</b> ${trFromNum(dayNum(data.lastUpdateIso))} (${data.totalDates} gün tarandı)</span>
@@ -5614,7 +5672,7 @@ function vpMount(root, OPTS) {
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5 opacity-90">
                         <div>
                             <span class="font-bold text-emerald-300">● Otomatik Sayılanlar:</span>
-                            Tam gün resmi tatilde çalışma (peş peşe X veya Görevli = <b>+1</b>), <b>Duruş Nöbeti</b>, resmi tatil öncesi/sonrası izinle <b>İzin Birleştirmesi</b> ve <b>Bayram 1–4. Gün</b> kırılımları çizelgeden otomatik hesaplanır.
+                            Tam gün resmi tatilde çalışma (peş peşe X veya Görevli = <b>+1</b>), <b>Duruş Nöbeti</b>, bayramın öncesine/sonrasına işe gelmeden eklenen yıllık izinle <b>İzin Birleştirmesi</b> (arife hariç) ve <b>Bayram 1–4. Gün</b> kırılımları çizelgeden otomatik hesaplanır.
                         </div>
                         <div>
                             <span class="font-bold text-amber-300">● Manuel Ayarlama (+ / −):</span>
@@ -5648,8 +5706,8 @@ function vpMount(root, OPTS) {
 
             data.rows.forEach(r => {
                 const isNext = data.nextPerson && data.nextPerson.pid === r.pid;
-                const rowHighlight = isNext ? (isLight ? 'background:rgba(16,185,129,0.16);' : 'background:rgba(16,185,129,0.14);') : '';
-                const nextBadge = isNext ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-500 text-slate-950">👑 Sıradaki</span>` : '';
+                const rowHighlight = isNext ? 'background:rgba(217,119,6,0.12);box-shadow:inset 4px 0 0 #d97706;' : '';
+                const nextBadge = isNext ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-extrabold" style="border:1px solid #d97706;color:${isLight ? '#92400e' : '#fcd34d'}">⚠ Sırada</span>` : '';
                 h += `
                     <tr class="border-b border-slate-500/25" style="${rowHighlight}">
                         <td class="px-2.5 py-2 border-r border-slate-500/30 font-bold whitespace-nowrap cursor-pointer hover:underline hover:text-sky-300 nobet-person-link" data-pid="${escapeHtml(r.pid)}" title="Kişi kartını ve + / − düzenleme ekranını aç">${escapeHtml(r.name)}${r.isFormen ? '<span class="formen-badge">F</span>' : ''}${nextBadge}</td>
@@ -5668,6 +5726,8 @@ function vpMount(root, OPTS) {
             h += `</tbody></table></div>`;
             container.innerHTML = h;
 
+            const ab = $id('arifeOkBtn');
+            if (ab) ab.addEventListener('click', () => { state.arifeOk = ab.dataset.d; saveState(); renderNobetModal(); });
             container.querySelectorAll('.nobet-person-link').forEach(td => {
                 td.addEventListener('click', () => {
                     openPersonCardModal(td.dataset.pid);
@@ -6476,7 +6536,7 @@ function vpMount(root, OPTS) {
                 };
                 const ordFill = (row, col) => {
                     const t = nobetRatio(nb.rows, row, col);
-                    return t === null ? 'FFFFFF' : t <= 0 ? 'F8696B' : t >= 1 ? 'A9D08E' : t < 0.5 ? 'F4B084' : 'E2EFDA';
+                    return t !== null && t <= 0 ? 'FFC7CE' : t !== null && t >= 1 ? 'C6EFCE' : 'FFFFFF';
                 };
                 const mRt = Math.max(...nb.rows.map(r => r.rt), 1);
                 const mDr = Math.max(...nb.rows.map(r => r.durus), 1);
