@@ -1904,21 +1904,28 @@ function kmSug(inp,box,onpick){const q=inp.value.trim();if(q.length<2||!kmC){box
   box.onclick=e=>{const d=e.target.closest('.sgi');if(!d)return;inp.value=d.dataset.k;box.innerHTML='';box.hidden=true;onpick&&onpick(kmC[d.dataset.k])}}
 const icard=x=>{const k=x.km_kodu?kmC?.[x.km_kodu]:null,d=ISD[x.durum],lk=IBi[x.id]||[],acik=['bekliyor','kismi'].includes(x.durum);
   return `<div class="card oc ${acik?'':'dim'}" style="--k:${d[1]};margin-bottom:12px"><div class="oh">${x.km_kodu?`<b>${esc(x.km_kodu)}</b>`:`<span class="chip2" style="--k:var(--er)">KM yok</span>`}<span class="mu">${x.adet} adet</span><span class="sp"></span><span class="chip2" style="--k:${d[1]}">${d[2]} ${x.durum==='dondu'&&x.tip==='hizmet'?'Hizmete döndü':d[0]}</span></div>
-<div>${dagil(x)}</div>${k?`<div class="ot">${esc(k.tanim2||k.tanim)}</div><div class="mu">${esc(k.tanim2?k.tanim:'')}</div>`:(x.tanim?`<div class="ot">${esc(x.tanim)}</div>`:(x.km_kodu?'<div class="mu">Katalogda bulunamadı</div>':''))}
+${x.hk_kodu?`<div style="margin:4px 0"><span class="chip2" style="--k:var(--c2)">🛠 ${esc(x.hk_kodu)}</span></div>`:''}<div>${dagil(x)}</div>${k?`<div class="ot">${esc(k.tanim2||k.tanim)}</div><div class="mu">${esc(k.tanim2?k.tanim:'')}</div>`:(x.tanim?`<div class="ot">${esc(x.tanim)}</div>`:(x.km_kodu?'<div class="mu">Katalogda bulunamadı</div>':''))}
 ${x.aciklama?`<div style="margin:6px 0">${esc(x.aciklama)}</div>`:''}${x.seri_no?`<div class="mu">Seri: ${esc(x.seri_no)}</div>`:''}
 ${x.foto?.length?`<div class="ph">${x.foto.map(p=>`<img data-p="${esc(p)}" alt="" onclick="window.open(this.src)">`).join('')}</div>`:''}
 ${lk.length?`<div class="mu" style="margin-top:6px">🔗 Siparişe dönen: ${lk.reduce((s,b)=>s+b.adet,0)} / ${x.adet} · ${lk.map(b=>`Talep ${esc(b.orders?.talep_no)} (${b.adet})`).join(', ')}</div>`:''}
 <div class="om"><span>👤 ${esc(x.isteyen_ad)}</span><span>📅 ${(x.created_at||'').slice(0,10)}</span>${x.red_notu?`<span>Not: ${esc(x.red_notu)}</span>`:''}</div>
 <div class="ac">${acik&&can('yaz')?`<button class="pri" onclick="istekDok(${x.id})">➡ ${x.durum==='kismi'?'Kalanı ':''}${x.tip==='hizmet'?'Hizmete':'Siparişe'} Dök</button><button onclick="istekKm(${x.id})">✏️ KM / Tanım</button><button onclick="istekRed(${x.id})">✕ Reddet</button>`:''}${can('sil')?`<button class="r" onclick="istekSil(${x.id})">🗑 Sil</button>`:''}</div></div>`};
-async function istekDraw(){const ar=ara(IS,$('#q')?.value,x=>[x.km_kodu,x.tanim,x.aciklama,x.isteyen_ad,x.seri_no,kmC?.[x.km_kodu]?.tanim,kmC?.[x.km_kodu]?.tanim2].join(' ')),L=ar.l;araNot(ar.yakin);
+async function istekDraw(){const ar=ara(IS,$('#q')?.value,x=>[x.hk_kodu,x.km_kodu,x.tanim,x.aciklama,x.isteyen_ad,x.seri_no,kmC?.[x.km_kodu]?.tanim,kmC?.[x.km_kodu]?.tanim2].join(' ')),L=ar.l;araNot(ar.yakin);
   $('#cnt').textContent=L.length+' istek';const el=$('#ireq');
   el.innerHTML=L.map(icard).join('')||'<div class="card mu">Henüz istek yok. "📝 İstek Oluştur" ile başlayın.</div>';
   const paths=L.slice(0,40).flatMap(x=>x.foto||[]);if(!paths.length)return;
   const {data:u}=await sb.storage.from('photos').createSignedUrls(paths,3600),m=Object.fromEntries((u||[]).map(x=>[x.path,x.signedUrl]));
   el.querySelectorAll('[data-p]').forEach(i=>{const s=m[i.dataset.p];if(s)i.src=s})}
-async function istekForm(tp0){await kmLoad().catch(()=>{});const tp=tp0||tab,hz=tp==='hizmet';
+const hkDuz=s=>{s=String(s||'').trim().toUpperCase().replace(/\s+/g,'');return /^\d{4,}$/.test(s)?'HK'+s:s};
+let hkAd={};
+const hkYukle=async()=>{try{hkAd=Object.fromEntries((await pg(()=>sb.from('hizmet_kodlari').select('*').order('kod'))).map(x=>[x.kod,x]))}catch(e){}};
+function hkSug(inp,box,onpick){const q=inp.value.trim(),l=q.length<2?[]:ara(Object.values(hkAd),q,x=>[x.kod,x.ad,x.ad2].join(' '),true).l.slice(0,8);
+  box.innerHTML=l.map(x=>`<div class="sgi" data-k="${esc(x.kod)}"><b>${esc(x.kod)}</b> ${esc(x.ad||x.ad2||'')}</div>`).join('');box.hidden=!l.length;
+  box.onclick=e=>{const d=e.target.closest('.sgi');if(!d)return;inp.value=d.dataset.k;box.innerHTML='';box.hidden=true;onpick&&onpick(hkAd[d.dataset.k])}}
+async function istekForm(tp0){await kmLoad().catch(()=>{});const tp=tp0||tab,hz=tp==='hizmet';if(hz)await hkYukle();
   const m=modal(`<h3>📝 ${hz?'Hizmet / Tamir İsteği':'Malzeme / Sipariş İsteği'}</h3><div class="mu">İsteğiniz mühendis ve üstü yetkililere iletilir; onlar ${hz?'hizmete':'siparişe'} dönüştürür.</div>
-  <label>KM kodu <span class="mu">(listeden seçin ya da elle yazın; KM'si yoksa boş bırakın)</span></label><input id="i_km" autocomplete="off" placeholder="KM18570 veya parça adı yazıp arayın"><div id="i_sg" class="sg" hidden></div>
+  ${hz?`<label>HK kodu <span class="mu">(hizmet kodu; biliyorsanız kod ya da adını yazıp seçin)</span></label><input id="i_hk" autocomplete="off" placeholder="HK002020 veya hizmet adı"><div id="i_hs" class="sg" hidden></div>`:''}
+  <label>KM kodu <span class="mu">(${hz?'tamire gidecek parçanın; ':''}listeden seçin ya da elle yazın; KM'si yoksa boş bırakın)</span></label><input id="i_km" autocomplete="off" placeholder="KM18570 veya parça adı yazıp arayın"><div id="i_sg" class="sg" hidden></div>
   <label class="ck" style="margin:8px 0"><input id="i_nk" type="checkbox"> KM'si yok / bilmiyorum (tanım + fotoğrafla isterim)</label>
   <label>Ne olduğu / tanım <span class="mu" id="i_tr"></span></label><input id="i_tn" placeholder="Örn. 24V yardımcı kontaktör">
   ${hz?`<div class="fg"><div><label>Adet *</label><input id="i_ad" type="number" min="1" value="1"></div><div><label>Seri no</label><input id="i_sn"></div></div>`:`<label>Kaç adet, nereye? *</label><div class="fg"><div><label>🪑 Koltuk ambar</label><input id="i_k" type="number" min="0" value="0"></div><div><label>📦 Ambar stok</label><input id="i_s" type="number" min="0" value="1"></div><div><label>🔧 Sarf</label><input id="i_r" type="number" min="0" value="0"></div></div><div class="mu" id="i_top">Toplam: 1 adet</div>`}
@@ -1928,32 +1935,38 @@ async function istekForm(tp0){await kmLoad().catch(()=>{});const tp=tp0||tab,hz=
   const q=s=>m.querySelector(s),tr=()=>{q('#i_tr').textContent=q('#i_km').value.trim()?'':'(KM yoksa zorunlu)'};tr();
   q('#i_x').onclick=()=>m.remove();
   q('#i_nk').onchange=()=>{const c=q('#i_nk').checked;q('#i_km').disabled=c;if(c){q('#i_km').value='';q('#i_sg').innerHTML='';q('#i_sg').hidden=true}q('#i_tr').textContent=c?'(zorunlu)':(q('#i_km').value.trim()?'':'(KM yoksa zorunlu)');q('#i_fh').textContent=c?'(KM yoksa fotoğraf önerilir)':'(isteğe bağlı)'};
+  if(hz)q('#i_hk').addEventListener('input',()=>hkSug(q('#i_hk'),q('#i_hs')));
   q('#i_km').addEventListener('input',()=>{tr();kmSug(q('#i_km'),q('#i_sg'),k=>{if(k&&!q('#i_tn').value)q('#i_tn').value=k.tanim2||k.tanim||''})});
   if(!hz)['#i_k','#i_s','#i_r'].forEach(s=>q(s).oninput=()=>{q('#i_top').textContent='Toplam: '+['#i_k','#i_s','#i_r'].reduce((t,x)=>t+(parseInt(q(x).value)||0),0)+' adet'});
   q('#i_ft').onchange=e=>q('#i_fp').textContent=e.target.files.length?e.target.files.length+' fotoğraf seçildi':'';
   q('#i_ok').onclick=async()=>{let km=q('#i_nk').checked?'':q('#i_km').value.trim().toUpperCase(),tn=q('#i_tn').value.trim();
+    let hkk=hz?hkDuz(q('#i_hk').value):'';
+    if(hz&&!hkk&&/^HK\d/.test(km)){hkk=hkDuz(km);km=''}   // HK kodu KM alanına yazıldıysa
+    if(hkk&&!/^HK\d+$/.test(hkk)){const l=Object.keys(hkAd).length;return alert('HK kodu "HK002020" biçiminde olmalı.'+(l?' Adını yazdıysanız listeden seçin.':''))}
     if(km&&!/^KM\d/.test(km)){const ham=q('#i_km').value.trim();tn=tn?`${tn} (${ham})`:ham;km=''}   // KM olmayan serbest yazı → tanım
-    if(!km&&!tn)return alert('KM kodu yoksa ürünün ne olduğunu "tanım" alanına yazın (örn. 24V kontaktör) ve mümkünse fotoğraf ekleyin.');
+    if(!km&&!tn&&hkk)tn=hkAd[hkk]?.ad||'';
+    if(!km&&!tn&&!hkk)return alert('KM kodu yoksa ürünün ne olduğunu "tanım" alanına yazın (örn. 24V kontaktör) ve mümkünse fotoğraf ekleyin.');
     const ak=hz?0:(parseInt(q('#i_k').value)||0),as=hz?(parseInt(q('#i_ad').value)||0):(parseInt(q('#i_s').value)||0),ar=hz?0:(parseInt(q('#i_r').value)||0),ad=ak+as+ar;
     if(!(ad>0))return alert('En az 1 adet yazın.');
     const b=q('#i_ok');b.disabled=true;b.textContent='Gönderiliyor…';const foto=[];
     try{for(const f of q('#i_ft').files){const blob=await sikistir(f),path=`istek/${Date.now()}_${Math.random().toString(36).slice(2,7)}.${uzanti(blob)}`;const a=await sb.storage.from('photos').upload(path,blob,{contentType:blob.type||'image/jpeg'});if(a.error)throw a.error;foto.push(path)}
-      const {error}=await sb.from('istekler').insert({tip:tp,km_kodu:km||null,tanim:tn||null,adet:ad,adet_koltuk:ak,adet_stok:as,adet_sarf:ar,aciklama:q('#i_ac').value.trim()||null,seri_no:hz?(q('#i_sn').value.trim()||null):null,foto,isteyen_ad:me.full_name||me.email});if(error)throw error}
+      const {error}=await sb.from('istekler').insert({tip:tp,km_kodu:km||null,tanim:tn||null,adet:ad,adet_koltuk:ak,adet_stok:as,adet_sarf:ar,aciklama:q('#i_ac').value.trim()||null,seri_no:hz?(q('#i_sn').value.trim()||null):null,foto,isteyen_ad:me.full_name||me.email,...(hkk?{hk_kodu:hkk}:{})});if(error)throw /hk_kodu/.test(error.message)?new Error('HK kodu için önce güncel feom_TEK_SQL.sql dosyasını Supabase\'de çalıştırın.'):error}
     catch(er){b.disabled=false;b.textContent='Gönder';return alert(er.message)}
     m.remove();if(tab!==tp){tab=tp;sub='istek';saveF();go(tp)}else{sub='istek';saveF();listView()}}}
 function istekKm(id){const x=IS.find(r=>r.id===id);
   const m=modal(`<h3>✏️ KM / Tanım Düzelt</h3><div class="mu">KM'si bulunamayan veya yanlış girilen isteği düzeltin. ERP'de yeni KM açtıysanız buraya yazın.</div>
-  <label>KM kodu</label><input id="k_km" autocomplete="off" value="${esc(x.km_kodu||'')}"><div id="k_sg" class="sg" hidden></div><label>Tanım</label><input id="k_tn" value="${esc(x.tanim||'')}">
+  ${x.tip==='hizmet'?`<label>HK kodu</label><input id="k_hk" autocomplete="off" value="${esc(x.hk_kodu||'')}"><div id="k_hs" class="sg" hidden></div>`:''}<label>KM kodu</label><input id="k_km" autocomplete="off" value="${esc(x.km_kodu||'')}"><div id="k_sg" class="sg" hidden></div><label>Tanım</label><input id="k_tn" value="${esc(x.tanim||'')}">
   <div class="bar"><button class="pri" id="k_ok">Kaydet</button><button class="r" id="k_x">Vazgeç</button></div>`);
   const q=s=>m.querySelector(s);q('#k_x').onclick=()=>m.remove();
+  if(q('#k_hk')){hkYukle();q('#k_hk').addEventListener('input',()=>hkSug(q('#k_hk'),q('#k_hs')))}
   q('#k_km').addEventListener('input',()=>kmSug(q('#k_km'),q('#k_sg'),k=>{if(k&&!q('#k_tn').value)q('#k_tn').value=k.tanim2||k.tanim||''}));
-  q('#k_ok').onclick=async()=>{const km=q('#k_km').value.trim().toUpperCase(),tn=q('#k_tn').value.trim();if(km&&!/^KM/i.test(km))return alert('KM kodu KM ile başlamalı.');if(!km&&!tn)return alert('KM yoksa tanım yazın.');
-    const {error}=await sb.from('istekler').update({km_kodu:km||null,tanim:tn||null,updated_at:new Date().toISOString()}).eq('id',id);error?alert(error.message):(m.remove(),listView())}}
+  q('#k_ok').onclick=async()=>{const km=q('#k_km').value.trim().toUpperCase(),tn=q('#k_tn').value.trim();if(km&&!/^KM/i.test(km))return alert('KM kodu KM ile başlamalı.');const hkk=q('#k_hk')?hkDuz(q('#k_hk').value):'';if(hkk&&!/^HK\d+$/.test(hkk))return alert('HK kodu "HK002020" biçiminde olmalı.');if(!km&&!tn&&!hkk)return alert('KM yoksa tanım yazın.');
+    const {error}=await sb.from('istekler').update({km_kodu:km||null,tanim:tn||null,...(q('#k_hk')&&(hkk||x.hk_kodu)?{hk_kodu:hkk||null}:{}),updated_at:new Date().toISOString()}).eq('id',id);error?alert(error.message):(m.remove(),listView())}}
 async function istekDok(id){const x=IS.find(r=>r.id===id);await kmLoad().catch(()=>{});
   const rest=i=>i.adet-(IBi[i.id]||[]).reduce((s,b)=>s+b.adet,0);
   const aynilar=x.km_kodu?IS.filter(i=>i.id!==x.id&&i.tip===x.tip&&['bekliyor','kismi'].includes(i.durum)&&String(i.km_kodu||'').toUpperCase()===x.km_kodu.toUpperCase()):[];
   const ac=sec=>{const k=(x.km_kodu&&kmC?.[x.km_kodu])||{},top=sec.reduce((s,i)=>s+rest(i),0);
-    const pre=x.tip==='hizmet'?{tip:'hizmet',tamir_km:x.km_kodu||'',seri_no:x.seri_no,tanim:k.tanim||x.tanim,tanim2:k.tanim2,kullanim:x.aciklama,miktar:top}:{tip:'siparis',km_kodu:x.km_kodu||'',tanim:k.tanim||x.tanim,tanim2:k.tanim2,kullanim:x.aciklama,miktar:top};
+    const pre=x.tip==='hizmet'?{tip:'hizmet',km_kodu:sec.find(i=>i.hk_kodu)?.hk_kodu||'',tamir_km:x.km_kodu||'',seri_no:x.seri_no,tanim:k.tanim||x.tanim,tanim2:k.tanim2,kullanim:x.aciklama,miktar:top}:{tip:'siparis',km_kodu:x.km_kodu||'',tanim:k.tanim||x.tanim,tanim2:k.tanim2,kullanim:x.aciklama,miktar:top};
     pre.after=async(oid,info)=>{const kmF=(x.tip==='hizmet'?info.tk:info.km)||'';
       for(const i of sec){if(!i.km_kodu&&/^KM/i.test(kmF))await sb.from('istekler').update({km_kodu:kmF.toUpperCase()}).eq('id',i.id)}
       const r=await sb.rpc('istek_bagla',{p_order:oid,p_istekler:sec.map(i=>i.id)});if(r.error)alert('Sipariş kaydedildi ama isteğe bağlanamadı: '+r.error.message);
