@@ -3135,6 +3135,8 @@ function vpMount(root, OPTS) {
                 nobetOrder: Array.isArray(raw.nobetOrder) ? raw.nobetOrder.map(String) : [],
                 nobetHiddenPids: Array.isArray(raw.nobetHiddenPids) ? raw.nobetHiddenPids.map(String) : [],
                 nobetExtraMembers: Array.isArray(raw.nobetExtraMembers) ? raw.nobetExtraMembers : [],
+                nobetBase: raw.nobetBase || '',
+                nobetList: Array.isArray(raw.nobetList) ? raw.nobetList.filter(e => e && e.id && e.name).map(e => ({ id: String(e.id), name: String(e.name), pids: (Array.isArray(e.pids) ? e.pids : []).map(String) })) : null,
                 groups: safeGroups,
                 cells: (raw.cells && typeof raw.cells === 'object') ? raw.cells : {}
             };
@@ -3146,7 +3148,8 @@ function vpMount(root, OPTS) {
                     nobetOffsets: state.nobetOffsets || {},
                     nobetOrder: state.nobetOrder || [],
                     nobetHiddenPids: state.nobetHiddenPids || [],
-                    nobetExtraMembers: state.nobetExtraMembers || []
+                    nobetExtraMembers: state.nobetExtraMembers || [],
+                    nobetList: ensureNobetList()
                 };
                 localStorage.setItem(NOBET_PREV_STATE_KEY, JSON.stringify(snap));
             } catch (e) {
@@ -3395,7 +3398,7 @@ function vpMount(root, OPTS) {
             return {
                 v: 2, groups: state.groups, holidays: state.holidays, minShift: state.minShift, cells: packCells(state.cells),
                 nobetOffsets: state.nobetOffsets || {}, nobetOrder: state.nobetOrder || [],
-                nobetHiddenPids: state.nobetHiddenPids || [], nobetExtraMembers: state.nobetExtraMembers || []
+                nobetHiddenPids: state.nobetHiddenPids || [], nobetExtraMembers: state.nobetExtraMembers || [], nobetBase: state.nobetBase || '', nobetList: ensureNobetList()
             };
         }
 
@@ -3425,7 +3428,7 @@ function vpMount(root, OPTS) {
                     groups: veri.groups, holidays: veri.holidays, minShift: veri.minShift,
                     cells: veri.v === 2 ? unpackCells(veri.cells) : (veri.cells || {}),
                     nobetOffsets: veri.nobetOffsets, nobetOrder: veri.nobetOrder,
-                    nobetHiddenPids: veri.nobetHiddenPids, nobetExtraMembers: veri.nobetExtraMembers
+                    nobetHiddenPids: veri.nobetHiddenPids, nobetExtraMembers: veri.nobetExtraMembers, nobetBase: veri.nobetBase, nobetList: veri.nobetList
                 };
             } else {
                 base = createDefaultState();
@@ -3490,6 +3493,14 @@ function vpMount(root, OPTS) {
             updateUndoButtons();
             updateNobetUndoBtn();
             renderAllBlocks();
+            if (veri && Array.isArray(veri.groups) && veri.groups.length) {
+                if (!state.nobetBase) {
+                    saveNobetPrevSnapshot();
+                    state.nobetBase = '2026-10-29';
+                    syncNobetToExcel20261029(true);
+                }
+                if (!veri.nobetList) { lastSavedJson = ''; saveState(); }
+            }
         }
 
         function hasNobetPrevSnapshot() {
@@ -3518,6 +3529,7 @@ function vpMount(root, OPTS) {
                 if (Array.isArray(snap.nobetOrder)) state.nobetOrder = snap.nobetOrder;
                 if (Array.isArray(snap.nobetHiddenPids)) state.nobetHiddenPids = snap.nobetHiddenPids;
                 if (Array.isArray(snap.nobetExtraMembers)) state.nobetExtraMembers = snap.nobetExtraMembers;
+                if (Array.isArray(snap.nobetList)) state.nobetList = snap.nobetList;
                 // 1 kerelik geri al: kullanıldıktan sonra temizle
                 localStorage.removeItem(NOBET_PREV_STATE_KEY);
                 saveState();
@@ -3702,6 +3714,7 @@ function vpMount(root, OPTS) {
                 nobetOrder: state.nobetOrder || [],
                 nobetHiddenPids: state.nobetHiddenPids || [],
                 nobetExtraMembers: state.nobetExtraMembers || [],
+                nobetList: JSON.parse(JSON.stringify(ensureNobetList())),
                 groups: state.groups,
                 cells: state.cells
             });
@@ -3718,6 +3731,7 @@ function vpMount(root, OPTS) {
             state.nobetOrder = Array.isArray(snap.nobetOrder) ? snap.nobetOrder : [];
             state.nobetHiddenPids = Array.isArray(snap.nobetHiddenPids) ? snap.nobetHiddenPids : [];
             state.nobetExtraMembers = Array.isArray(snap.nobetExtraMembers) ? snap.nobetExtraMembers : [];
+            state.nobetList = Array.isArray(snap.nobetList) ? snap.nobetList : null;
             state.groups = snap.groups || [];
             state.cells = snap.cells || {};
             selection = null;
@@ -4502,7 +4516,7 @@ function vpMount(root, OPTS) {
                         () => {
                             pushUndo();
                             if (g.members.some(m => m.id === selectedStatPid)) selectedStatPid = null;
-                            g.members.forEach(m => { delete state.cells[m.id]; });
+                            ensureNobetList();
                             state.groups = state.groups.filter(x => x.id !== g.id);
                             selection = null;
                             extraCells = [];
@@ -4568,8 +4582,8 @@ function vpMount(root, OPTS) {
                         () => {
                             pushUndo();
                             if (selectedStatPid === m.id) selectedStatPid = null;
+                            ensureNobetList();
                             g.members = g.members.filter(x => x.id !== m.id);
-                            delete state.cells[m.id];
                             selection = null;
                             extraCells = [];
                             saveState();
@@ -5011,7 +5025,39 @@ function vpMount(root, OPTS) {
             return { hasX, hasDurus, hasGorevli, hasIzin, hasRT, xSlots };
         }
 
-        function computeNobetTracking() {
+        // Nöbet listesi vardiya çizelgesinden bağımsızdır; yalnızca sayım için aynı isimli kişiyle eşleşir
+        const nobetKey = s => String(s || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR');
+        function ensureNobetList() {
+            const members = [];
+            state.groups.forEach(g => g.members.forEach(m => members.push(m)));
+            if (!Array.isArray(state.nobetList)) {
+                const hidden = new Set(state.nobetHiddenPids || []);
+                const order = new Map((state.nobetOrder || []).map((id, i) => [id, i]));
+                state.nobetList = members.filter(m => !hidden.has(m.id)).concat(state.nobetExtraMembers || [])
+                    .map(m => ({ id: m.id, name: m.name, pids: [m.id] }))
+                    .sort((a, b) => (order.has(a.id) ? order.get(a.id) : 99999) - (order.has(b.id) ? order.get(b.id) : 99999));
+            }
+            const used = new Set();
+            state.nobetList.forEach(e => e.pids.forEach(id => used.add(id)));
+            members.forEach(m => {
+                if (used.has(m.id)) return;
+                const e = state.nobetList.find(x => nobetKey(x.name) === nobetKey(m.name));
+                if (e) { e.pids.push(m.id); used.add(m.id); }
+            });
+            return state.nobetList;
+        }
+
+        function getNobetFlags(entry, iso) {
+            const out = { hasX: false, hasDurus: false, hasGorevli: false, hasIzin: false, hasRT: false, xSlots: 0 };
+            entry.pids.forEach(id => {
+                const f = getPersonDayFlags(id, iso);
+                ['hasX', 'hasDurus', 'hasGorevli', 'hasIzin', 'hasRT'].forEach(k => { out[k] = out[k] || f[k]; });
+                out.xSlots = Math.max(out.xSlots, f.xSlots);
+            });
+            return out;
+        }
+
+        function computeNobetTracking(upTo) {
             const allHolKeys = Object.keys(state.holidays || {}).sort();
             // Tüm hücrelerde kayıtlı tarihleri topla
             const allDateSet = new Set();
@@ -5022,7 +5068,10 @@ function vpMount(root, OPTS) {
                     if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) allDateSet.add(iso);
                 });
             });
-            const allDates = Array.from(allDateSet).sort();
+            // Sayılar "tutulan" nöbettir: ileri tarihli plan, günü gelince sayılır
+            const t = new Date();
+            const today = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+            const allDates = Array.from(allDateSet).sort().filter(d => d <= (upTo || today));
             const lastUpdateIso = allDates.length ? allDates[allDates.length - 1] : state.startDate;
 
             // Arefe günleri dikkate alınmaz; son eklenen tam gün bayramı göster
@@ -5030,16 +5079,14 @@ function vpMount(root, OPTS) {
             for (let i = allHolKeys.length - 1; i >= 0; i--) {
                 const iso = allHolKeys[i];
                 const h = state.holidays[iso];
-                if (h && h.type === 'full' && /bayram/i.test(h.name || '')) {
+                if (iso <= today && h && h.type === 'full' && /ramazan|kurban/i.test(h.name || '')) {
                     lastBayramText = `${h.name} (${trFromNum(dayNum(iso))})`;
                     break;
                 }
             }
 
-            const hiddenSet = new Set(Array.isArray(state.nobetHiddenPids) ? state.nobetHiddenPids : []);
             const rows = [];
             const pushNobetRow = (member, groupName) => {
-                if (hiddenSet.has(member.id)) return;
                 const off = (state.nobetOffsets && state.nobetOffsets[member.id]) || {};
                 let rtAuto = 0, durusAuto = 0, izinMergeAuto = 0;
                 const bayramAuto = { b1: 0, b2: 0, b3: 0, b4: 0 };
@@ -5049,7 +5096,7 @@ function vpMount(root, OPTS) {
                 const bayramDetails = [];
 
                 allDates.forEach(iso => {
-                    const fl = getPersonDayFlags(member.id, iso);
+                    const fl = getNobetFlags(member, iso);
                     const hol = getHoliday(iso);
                     const isFullHol = !!(hol && hol.type === 'full');
                     const isDuty = fl.hasX || fl.hasGorevli;
@@ -5094,8 +5141,8 @@ function vpMount(root, OPTS) {
                         const nextIso = isoFromNum(n + 1);
                         const prevHol = getHoliday(prevIso);
                         const nextHol = getHoliday(nextIso);
-                        const hasPrevIzin = !prevHol && getPersonDayFlags(member.id, prevIso).hasIzin;
-                        const hasNextIzin = !nextHol && getPersonDayFlags(member.id, nextIso).hasIzin;
+                        const hasPrevIzin = !prevHol && getNobetFlags(member, prevIso).hasIzin;
+                        const hasNextIzin = !nextHol && getNobetFlags(member, nextIso).hasIzin;
                         if (hasPrevIzin || hasNextIzin) {
                             izinMergeAuto++;
                             const side = (hasPrevIzin && hasNextIzin)
@@ -5138,23 +5185,10 @@ function vpMount(root, OPTS) {
                 });
             };
 
-            state.groups.forEach(group => {
-                group.members.forEach(member => pushNobetRow(member, group.name));
+            ensureNobetList().forEach(e => {
+                const found = e.pids.map(findPerson).find(Boolean);
+                pushNobetRow({ id: e.id, name: e.name, pids: e.pids, isFormen: Boolean(found && found.member.isFormen) }, found ? found.group.name : 'Nöbet Listesi');
             });
-            (Array.isArray(state.nobetExtraMembers) ? state.nobetExtraMembers : []).forEach(em => {
-                pushNobetRow({ id: em.id, name: em.name, isFormen: Boolean(em.isFormen) }, 'Nöbet Listesi');
-            });
-
-            // Kullanıcının belirlediği özel sıra (nobetOrder) varsa uygula
-            const orderArr = Array.isArray(state.nobetOrder) ? state.nobetOrder : [];
-            if (orderArr.length) {
-                const orderIdx = new Map(orderArr.map((id, i) => [id, i]));
-                rows.sort((a, b) => {
-                    const ia = orderIdx.has(a.pid) ? orderIdx.get(a.pid) : 99999;
-                    const ib = orderIdx.has(b.pid) ? orderIdx.get(b.pid) : 99999;
-                    return ia - ib;
-                });
-            }
 
             // Sıradaki nöbetçi: Resmi Tatil (rt) nöbet sayısı EN AZ olan kişi; eşitlikte listede İLK gelen kişi
             let nextPerson = null;
@@ -5358,40 +5392,7 @@ function vpMount(root, OPTS) {
 
         function startNobetEditMode() {
             if (READONLY) return;
-            const hiddenSet = new Set(Array.isArray(state.nobetHiddenPids) ? state.nobetHiddenPids : []);
-            const allMembers = [];
-            state.groups.forEach(g => {
-                g.members.forEach(m => {
-                    if (hiddenSet.has(m.id)) return;
-                    allMembers.push({
-                        pid: m.id,
-                        name: m.name,
-                        groupId: g.id,
-                        isFormen: Boolean(m.isFormen),
-                        isNew: false
-                    });
-                });
-            });
-            (Array.isArray(state.nobetExtraMembers) ? state.nobetExtraMembers : []).forEach(em => {
-                allMembers.push({
-                    pid: em.id,
-                    name: em.name,
-                    groupId: 'nobet_only',
-                    isFormen: Boolean(em.isFormen),
-                    isNew: true
-                });
-            });
-            // Mevcut özel sıralamayı düzenleme ekranına da yansıt
-            const orderArr = Array.isArray(state.nobetOrder) ? state.nobetOrder : [];
-            if (orderArr.length) {
-                const orderIdx = new Map(orderArr.map((id, i) => [id, i]));
-                allMembers.sort((a, b) => {
-                    const ia = orderIdx.has(a.pid) ? orderIdx.get(a.pid) : 99999;
-                    const ib = orderIdx.has(b.pid) ? orderIdx.get(b.pid) : 99999;
-                    return ia - ib;
-                });
-            }
-            nobetDraftMembers = allMembers;
+            nobetDraftMembers = ensureNobetList().map(e => ({ pid: e.id, name: e.name, pids: e.pids.slice() }));
             nobetNewMemberName = '';
             nobetNewMemberGroupId = 'nobet_only';
             nobetEditMode = true;
@@ -5410,13 +5411,7 @@ function vpMount(root, OPTS) {
         function saveNobetEditMode() {
             if (READONLY) return;
             const cleaned = nobetDraftMembers
-                .map(x => ({
-                    pid: x.pid,
-                    name: String(x.name || '').trim().toLocaleUpperCase('tr-TR'),
-                    groupId: x.groupId || 'nobet_only',
-                    isFormen: Boolean(x.isFormen),
-                    isNew: Boolean(x.isNew)
-                }))
+                .map(x => ({ id: x.pid, name: String(x.name || '').trim().toLocaleUpperCase('tr-TR'), pids: x.pids || [] }))
                 .filter(x => x.name.length > 0);
 
             if (!cleaned.length) {
@@ -5426,17 +5421,9 @@ function vpMount(root, OPTS) {
 
             pushUndo();
             saveNobetPrevSnapshot();
-
-            // Ana vardiya çizelgesindeki (state.groups & state.cells) kişi ve kayıtlara ASLA dokunulmaz
-            const groupMemberIds = new Set();
-            state.groups.forEach(g => g.members.forEach(m => groupMemberIds.add(m.id)));
-
-            const keptIds = new Set(cleaned.map(x => x.pid));
-            state.nobetOrder = cleaned.map(x => x.pid);
-            state.nobetHiddenPids = Array.from(groupMemberIds).filter(id => !keptIds.has(id));
-            state.nobetExtraMembers = cleaned
-                .filter(x => !groupMemberIds.has(x.pid))
-                .map(x => ({ id: x.pid, name: x.name, isFormen: x.isFormen }));
+            // Vardiya çizelgesindeki kişi ve kayıtlara dokunulmaz
+            state.nobetList = cleaned;
+            ensureNobetList();
 
             nobetEditMode = false;
             nobetDraftMembers = [];
@@ -5462,9 +5449,6 @@ function vpMount(root, OPTS) {
 
                     <div class="flex flex-wrap sm:flex-nowrap gap-2 p-3 rounded-xl border border-slate-500/35 bg-slate-500/10">
                         <input id="nobetNewNameInp" type="text" value="${escapeHtml(nobetNewMemberName)}" placeholder="Yeni personel adı soyadı..." class="modal-field flex-1 min-w-[180px] rounded-lg px-3 py-2 text-xs uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        <select id="nobetNewGroupSel" class="modal-field rounded-lg px-2.5 py-2 text-xs cursor-pointer">
-                            ${groupOpts(nobetNewMemberGroupId)}
-                        </select>
                         <button id="nobetAddDraftBtn" type="button" class="emboss-btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer shrink-0">
                             + Kişi Ekle
                         </button>
@@ -5476,7 +5460,6 @@ function vpMount(root, OPTS) {
                                 <tr class="bg-slate-500/20 border-b border-slate-500/35 text-[10.5px] font-bold text-left">
                                     <th class="px-2 py-2 w-20 text-center">SIRA</th>
                                     <th class="px-3 py-2">İSİM SOYİSİM</th>
-                                    <th class="px-3 py-2 w-44">EKİP</th>
                                     <th class="px-3 py-2 w-20 text-center">SİL</th>
                                 </tr>
                             </thead>
@@ -5496,11 +5479,6 @@ function vpMount(root, OPTS) {
                             <td class="px-3 py-1.5">
                                 <input type="text" class="modal-field nobet-draft-name w-full rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" data-idx="${idx}" value="${escapeHtml(m.name)}">
                             </td>
-                            <td class="px-3 py-1.5">
-                                <select class="modal-field nobet-draft-group w-full rounded-lg px-2 py-1.5 text-xs cursor-pointer" data-idx="${idx}">
-                                    ${groupOpts(m.groupId)}
-                                </select>
-                            </td>
                             <td class="px-3 py-1.5 text-center">
                                 <button type="button" class="nobet-draft-del px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-bold cursor-pointer" data-idx="${idx}" title="Listeden çıkar">✕</button>
                             </td>
@@ -5509,7 +5487,7 @@ function vpMount(root, OPTS) {
                 });
 
                 if (!nobetDraftMembers.length) {
-                    eh += `<tr><td colspan="4" class="px-3 py-4 text-center opacity-70">Listede kişi yok. Yukarıdan ekleyebilirsin.</td></tr>`;
+                    eh += `<tr><td colspan="3" class="px-3 py-4 text-center opacity-70">Listede kişi yok. Yukarıdan ekleyebilirsin.</td></tr>`;
                 }
 
                 eh += `</tbody></table></div>`;
@@ -5559,22 +5537,14 @@ function vpMount(root, OPTS) {
 
                 const addDraft = () => {
                     const nameInp = $id('nobetNewNameInp');
-                    const grpSel = $id('nobetNewGroupSel');
                     const val = (nameInp ? nameInp.value : '').trim().toLocaleUpperCase('tr-TR');
                     if (!val) {
                         showToast('Lütfen eklenecek kişinin adını yaz');
                         if (nameInp) nameInp.focus();
                         return;
                     }
-                    nobetDraftMembers.push({
-                        pid: makeUid('p'),
-                        name: val,
-                        groupId: (grpSel && grpSel.value) || (state.groups[0] && state.groups[0].id),
-                        isFormen: false,
-                        isNew: true
-                    });
+                    nobetDraftMembers.push({ pid: makeUid('n'), name: val, pids: [] });
                     nobetNewMemberName = '';
-                    nobetNewMemberGroupId = grpSel ? grpSel.value : '';
                     renderNobetModal();
                     const nextInp = $id('nobetNewNameInp');
                     if (nextInp) nextInp.focus();
@@ -5583,9 +5553,6 @@ function vpMount(root, OPTS) {
                 $id('nobetAddDraftBtn').addEventListener('click', addDraft);
                 $id('nobetNewNameInp').addEventListener('input', e => {
                     nobetNewMemberName = e.target.value;
-                });
-                $id('nobetNewGroupSel').addEventListener('change', e => {
-                    nobetNewMemberGroupId = e.target.value;
                 });
                 $id('nobetNewNameInp').addEventListener('keydown', e => {
                     if (e.key === 'Enter') {
@@ -6869,7 +6836,7 @@ function vpMount(root, OPTS) {
             const lo = res.minDate, hi = res.maxDate;
             state.groups = plan.groups;
             const keepIds = new Set(plan.idByKey.values());
-            Object.keys(state.cells).forEach(pid => { if (!keepIds.has(pid)) delete state.cells[pid]; });
+            Object.keys(state.cells).forEach(pid => { if (!keepIds.has(pid) && !ensureNobetList().some(e => e.pids.includes(pid))) delete state.cells[pid]; });
             res.people.forEach(p => {
                 const id = plan.idByKey.get(p.key);
                 if (!id) return;
@@ -7469,6 +7436,21 @@ function vpMount(root, OPTS) {
         $id('openManageModalBtn').addEventListener('click', openManageModal);
         $id('closeManageModalBtn').addEventListener('click', closeManageModal);
         $id('doneManageModalBtn').addEventListener('click', closeManageModal);
+        const addGroup = () => {
+            if (READONLY) return;
+            const inp = $id('addGroupNameInput');
+            const name = (inp.value.trim() || `EKİP ${state.groups.length + 1}`).toLocaleUpperCase('tr-TR');
+            if (state.groups.some(g => g.name === name)) { showToast(`"${name}" adında ekip zaten var`); return; }
+            pushUndo();
+            state.groups.push({ id: makeUid('g'), name, members: [] });
+            inp.value = '';
+            saveState();
+            renderAllBlocks();
+            renderManageModal();
+            showToast(`"${name}" ekibi eklendi`);
+        };
+        $id('addGroupBtn').addEventListener('click', addGroup);
+        $id('addGroupNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') addGroup(); });
         $id('manageModal').addEventListener('click', e => {
             if (e.target.id === 'manageModal') closeManageModal();
         });
@@ -7541,7 +7523,7 @@ function vpMount(root, OPTS) {
                     const validPids = new Set();
                     savedGroups.forEach(g => g.members.forEach(m => validPids.add(m.id)));
                     Object.keys(state.cells).forEach(pid => {
-                        if (!validPids.has(pid)) delete state.cells[pid];
+                        if (!validPids.has(pid) && !ensureNobetList().some(e => e.pids.includes(pid))) delete state.cells[pid];
                     });
                     if (selectedStatPid && !validPids.has(selectedStatPid)) selectedStatPid = null;
                     state.groups = cloneGroupsSnapshot(savedGroups);
@@ -7611,42 +7593,15 @@ function vpMount(root, OPTS) {
 
             if (!silent) saveNobetPrevSnapshot();
             if (!state.nobetOffsets) state.nobetOffsets = {};
-            if (!Array.isArray(state.nobetExtraMembers)) state.nobetExtraMembers = [];
-
-            const findAnyPid = (targetName) => {
-                const norm = targetName.toLocaleUpperCase('tr-TR');
-                for (const g of state.groups) {
-                    for (const m of g.members) {
-                        if (m.name.toLocaleUpperCase('tr-TR') === norm) return m.id;
-                    }
-                }
-                for (const em of state.nobetExtraMembers) {
-                    if (em.name.toLocaleUpperCase('tr-TR') === norm) return em.id;
-                }
-                return null;
-            };
-
-            const orderIds = [];
-            targets.forEach(t => {
-                let pid = findAnyPid(t.name);
-                if (!pid) {
-                    pid = makeUid('p');
-                    state.nobetExtraMembers.push({ id: pid, name: t.name, isFormen: false });
-                }
-                orderIds.push(pid);
-                // Önce mevcut otomatik sayıları görmek için bu kişinin devirlerini sıfırla
-                state.nobetOffsets[pid] = { rt: 0, durus: 0, izinMerge: 0, arife: 0, b1: 0, b2: 0, b3: 0, b4: 0 };
-            });
-
-            // Sadece bu 7 kişi Nöbet & Bayram listesinde görünsün (ana vardiya çizelgesi korunur)
-            const keptSet = new Set(orderIds);
-            const groupIds = [];
-            state.groups.forEach(g => g.members.forEach(m => groupIds.push(m.id)));
-            state.nobetHiddenPids = groupIds.filter(id => !keptSet.has(id));
-            state.nobetOrder = orderIds;
+            const list = ensureNobetList();
+            state.nobetList = targets.map(t => list.find(e => nobetKey(e.name) === nobetKey(t.name)) || { id: makeUid('n'), name: t.name, pids: [] });
+            ensureNobetList();
+            const orderIds = state.nobetList.map(e => e.id);
+            // Önce mevcut otomatik sayıları görmek için devirleri sıfırla
+            orderIds.forEach(id => { state.nobetOffsets[id] = { rt: 0, durus: 0, izinMerge: 0, arife: 0, b1: 0, b2: 0, b3: 0, b4: 0 }; });
 
             // Otomatik hesaplanan değerleri çıkarıp hedef Excel toplamına birebir eşitle
-            const autoData = computeNobetTracking();
+            const autoData = computeNobetTracking('2026-10-29');
             const autoMap = new Map(autoData.rows.map(r => [r.pid, r]));
 
             targets.forEach((t, idx) => {
@@ -7794,7 +7749,7 @@ async function vpMigrate(){
   const SL={V1:[2,3],V2:[4,5],V3:[0,1],GUNDUZ:[2,3],EGITIM:[2,3]},SP={HT:'H',YI:'I',IDARI:'I',RAPOR:'R',RT:'T'};
   const groups=[],cells={};
   e.data.forEach(ek=>{const mem=p.filter(x=>x.aktif&&x.ekip===ek.ad);if(!mem.length)return;
-    groups.push({id:'g_'+ek.id,name:String(ek.ad).toLocaleUpperCase('tr-TR'),members:mem.map(x=>({id:'p_'+x.id,name:String(x.ad).toLocaleUpperCase('tr-TR'),isFormen:x.gorev==='Formen'}))});
+    groups.push({id:'g_'+(ek.id||ek.ad),name:String(ek.ad).toLocaleUpperCase('tr-TR'),members:mem.map(x=>({id:'p_'+x.id,name:String(x.ad).toLocaleUpperCase('tr-TR'),isFormen:x.gorev==='Formen'}))});
     mem.forEach(x=>{const o={x:{},s:[]};for(let d=lo;d<=hi;d=dstr(addD(new Date(d+'T12:00:00'),1))){const code=om[x.id+'|'+d]||(VR==='0'?null:rot(ek,d));if(!code)continue;
       if(SL[code]){const m=['0','0','0','0','0','0'];SL[code].forEach(i=>m[i]='1');o.x[d]=m.join('')}else if(SP[code])o.s.push([d,0,6,SP[code]])}
       if(Object.keys(o.x).length||o.s.length)cells['p_'+x.id]=o})});
@@ -7805,7 +7760,9 @@ async function vpLoad(force){
   if(r.data)PLN={veri:r.data.veri,rev:r.data.rev,by:r.data.updated_by_ad,at:r.data.updated_at};
   else{PLN={veri:null,rev:0};
     if(can('vardiya')){try{const v=await vpMigrate();if(v){const k=await sb.rpc('vardiya_plan_kaydet',{p_veri:v,p_rev:0,p_zorla:false,p_ad:me.full_name||me.email});if(!k.error&&k.data>0){PLN={veri:v,rev:k.data}}}}catch(e){console.warn('Vardiya aktarımı yapılamadı',e)}}}
-  vpIndex();return PLN}
+  vpFixIds(PLN.veri&&PLN.veri.groups);vpIndex();return PLN}
+// Eski aktarımda tüm ekipler aynı kimliği almıştı: tekrar eden ekip kimliklerini ayırır
+function vpFixIds(groups){const seen=new Set();(groups||[]).forEach((g,i)=>{if(!g)return;let id=String(g.id||'');if(!id||id==='g_undefined'||seen.has(id)){let n=i+1;do{id='g_ekip'+(n++)}while(seen.has(id))}g.id=id;seen.add(id)})}
 const planPeople=()=>((PLN&&PLN.veri&&PLN.veri.groups)||[]).flatMap(g=>g.members.map(m=>({id:m.id,ad:m.name,ekip:g.name,aktif:true})));
 function vpDetach(){if(VPH){try{VPH.destroy()}catch(e){}VPH=null}}
 async function vardiyaView(){
@@ -7867,9 +7824,9 @@ async function vardV(m,local){
     else if(t.dataset.pm!=null&&t.value!==''){const [a,b]=idx(t.dataset.pm),p=G[a].members.splice(b,1)[0];G[+t.value].members.push(p);sv();vardV(m,1)}};
   m.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
     if(d.gu!=null){mv(G,+d.gu,+d.gu-1);sv();vardV(m,1)}else if(d.gd!=null){mv(G,+d.gd,+d.gd+1);sv();vardV(m,1)}
-    else if(d.gx!=null){const g=G[+d.gx];if(!confirm(`"${g.name}" ekibi ve ${g.members.length} kişinin çizelge kayıtları silinsin mi?`))return;g.members.forEach(p=>{delete v.cells[p.id]});G.splice(+d.gx,1);sv();vardV(m,1)}
+    else if(d.gx!=null){const g=G[+d.gx];if(!confirm(`"${g.name}" ekibi ve ${g.members.length} kişinin çizelge kayıtları silinsin mi?`))return;G.splice(+d.gx,1);sv();vardV(m,1)}
     else if(d.pu!=null){const [a,c]=idx(d.pu);mv(G[a].members,c,c-1);sv();vardV(m,1)}else if(d.pd!=null){const [a,c]=idx(d.pd);mv(G[a].members,c,c+1);sv();vardV(m,1)}
-    else if(d.px!=null){const [a,c]=idx(d.px),p=G[a].members[c];if(!confirm(`${p.name} listeden ve çizelgeden silinsin mi?`))return;delete v.cells[p.id];G[a].members.splice(c,1);sv();vardV(m,1)}
+    else if(d.px!=null){const [a,c]=idx(d.px),p=G[a].members[c];if(!confirm(`${p.name} listeden ve çizelgeden silinsin mi?`))return;G[a].members.splice(c,1);sv();vardV(m,1)}
     else if(d.pab!=null){const i=m.querySelector(`[data-pa="${d.pab}"]`),x=vdUp(i.value);if(!x)return alert('Personel adını yazın.');G[+d.pab].members.push({id:vdId('p'),name:x,isFormen:false});sv();vardV(m,1)}};
   const ng=m.querySelector('#vd_ngb');if(ng)ng.onclick=()=>{const x=vdUp(m.querySelector('#vd_ng').value);if(!x)return alert('Ekip adını yazın.');G.push({id:vdId('g'),name:x,members:[]});sv();vardV(m,1)}}
 async function vdYedek(){const {data,error}=await sb.from('vardiya_plan_yedek').select('id,rev,olusturan_ad,created_at').order('id',{ascending:false}).limit(30);if(error)return alert(error.message);
