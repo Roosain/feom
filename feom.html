@@ -261,7 +261,7 @@ td.ac{display:table-cell}td.ac button{margin:0 4px 4px 0}#tb td:nth-child(5){whi
         /* --- FEOM entegrasyonu --- */
         #vpRoot #confirmMessage { white-space: pre-line; }
         #vpRoot.inapp #restoreMissingDefaultBtn { display: none !important; }
-        #vpRoot.ro [data-brush]:not([data-brush="SELECT"]), #vpRoot.ro #undoBtn, #vpRoot.ro #redoBtn, #vpRoot.ro #continueWeekBtn, #vpRoot.ro #continuePersonWeekBtn, #vpRoot.ro #clearAllCellsBtn, #vpRoot.ro #openManageModalBtn, #vpRoot.ro #importExcelBtn, #vpRoot.ro #saveHolidayBtn, #vpRoot.ro #restoreTrHolidaysBtn, #vpRoot.ro #holidaysListContainer button, #vpRoot.ro #nobetEditNamesBtn, #vpRoot.ro #nobetUndoBtn, #vpRoot.ro #nobetSaveNamesBtn, #vpRoot.ro .pc-step-btn { display: none !important; }
+        #vpRoot.ro [data-brush]:not([data-brush="SELECT"]), #vpRoot.ro #kaydetBtn, #vpRoot.ro #iptalBtn, #vpRoot.ro #undoBtn, #vpRoot.ro #redoBtn, #vpRoot.ro #continueWeekBtn, #vpRoot.ro #continuePersonWeekBtn, #vpRoot.ro #clearAllCellsBtn, #vpRoot.ro #openManageModalBtn, #vpRoot.ro #importExcelBtn, #vpRoot.ro #saveHolidayBtn, #vpRoot.ro #restoreTrHolidaysBtn, #vpRoot.ro #holidaysListContainer button, #vpRoot.ro #nobetEditNamesBtn, #vpRoot.ro #nobetUndoBtn, #vpRoot.ro #nobetSaveNamesBtn, #vpRoot.ro .pc-step-btn { display: none !important; }
         #vpRoot #saveBadge.show { opacity: 1; }
     
         /* ===================== TEMA DEĞİŞKENLERİ (DARK & LIGHT) ===================== */
@@ -1200,6 +1200,12 @@ td.ac{display:table-cell}td.ac button{margin:0 4px 4px 0}#tb td:nth-child(5){whi
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
+                <button id="kaydetBtn" type="button" class="emboss-btn bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50 text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer" title="Kaydet ve kayıt noktası koy: Geri Al bu noktanın öncesine gidemez">
+                    💾 Kaydet
+                </button>
+                <button id="iptalBtn" type="button" class="emboss-btn bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer" title="Son Kaydet'ten sonra yapılan tüm değişiklikleri geri al">
+                    ✕ İptal
+                </button>
                 <button id="undoBtn" type="button" disabled class="emboss-btn bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg cursor-pointer" title="Son işlemi geri al (Ctrl+Z)">
                     ↶ Geri Al
                 </button>
@@ -1367,7 +1373,7 @@ td.ac{display:table-cell}td.ac button{margin:0 4px 4px 0}#tb td:nth-child(5){whi
 
             <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
                 <p class="text-[11px] opacity-80 leading-relaxed m-0">
-                    İşaretli günlerin üstünde hem tabloda hem de Excel çıktısında <b>RESMİ TATİL (MESAİLİ)</b> (arife günlerinde <b>ARİFE</b>) uyarısı gösterilir.
+                    İşaretli günlerin üstünde hem tabloda hem de Excel çıktısında <b>RESMİ TATİL</b> (arife günlerinde <b>ARİFE</b>) uyarısı gösterilir.
                 </p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-xl border border-slate-500/35 bg-slate-500/10">
@@ -1479,7 +1485,7 @@ td.ac{display:table-cell}td.ac button{margin:0 4px 4px 0}#tb td:nth-child(5){whi
 </div></template>
 <script>
 const SUPABASE_URL='https://pteplorcwsgxkkjhnkyl.supabase.co', SUPABASE_KEY='sb_publishable_lMeVRrrkTQDlAk6oxSy21A_qcRN0slr';
-const SURUM='v1.0'; // her teslimde artar; ekranda FEOM yazisinin yaninda gorunur
+const SURUM='v1.3'; // her teslimde artar; ekranda FEOM yazisinin yaninda gorunur
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s),A=$('#app');
 let TEMA='acik';try{if(localStorage.getItem('feom_tema')==='koyu')TEMA='koyu'}catch(e){}
@@ -2722,13 +2728,13 @@ async function yonetView(){
   $('#acts').innerHTML='';const T=[];
   if(can('onay'))T.push(['uye','👥 Üyeler & Onay']);
   if(can('ayar'))T.push(['rol','🛡 Roller & Yetkiler'],['hk','🛠 HK Kodları'],['mm','🏭 Masraf Merkezleri'],['kisi','🧾 Excel Kullanıcı Kodları']);
-  if(can('sil'))T.push(['veri','🗑 Veri Saklama & Temizlik']);
+  if(yt==='depo')yt='veri';
+  if(can('ayar')||can('sil'))T.push(['veri','🗄 Veri']);
   if(can('vardiya'))T.push(['vardiya','📅 Vardiya & Ekipler']);
-  if(can('ayar')||can('sil'))T.push(['depo','💾 Depolama']);
   if(!T.find(x=>x[0]===yt))yt=T[0][0];
   $('#sub').innerHTML=T.map(([k,t])=>`<button class="sb ${k===yt?'on':''}" style="--k:var(--c)" onclick="yt='${k}';yonetView()">${t}${k==='uye'&&pend?` <b>${pend}</b>`:''}</button>`).join('');
   const m=$('#main');m.innerHTML='<div class="mu">Yükleniyor…</div>';
-  try{await ({uye:uyeV,rol:rolV,hk:hkV,mm:mmV,kisi:kisiV,veri:veriV,vardiya:vardV,depo:depoV})[yt](m)}catch(e){m.innerHTML=`<p class="warn">${esc(e.message)}</p>`}
+  try{await ({uye:uyeV,rol:rolV,hk:hkV,mm:mmV,kisi:kisiV,veri:veriTum,vardiya:vardV})[yt](m)}catch(e){m.innerHTML=`<p class="warn">${esc(e.message)}</p>`}
 }
 // -- üyeler
 async function uyeV(m){
@@ -2785,6 +2791,11 @@ async function kisiV(m){const {data:l,error}=await sb.from('kisiler').select('*'
 async function kiAdd(){const kod=$('#ki_k').value.trim().toUpperCase(),ad=$('#ki_a').value.trim();if(!kod||!ad)return alert('Kod ve isim yazın.');const {error}=await sb.from('kisiler').upsert({kod,ad,notu:$('#ki_n').value.trim()||null});error?alert(error.message):(await refs(),yonetView())}
 async function kiDel(k){if(!confirm(k+' silinsin mi?'))return;const {error}=await sb.from('kisiler').delete().eq('kod',k);error?alert(error.message):(await refs(),yonetView())}
 // -- veri saklama
+// Yönetim > Veri: depolama kullanımı + saklama ve temizlik tek sekmede (biri açılamazsa diğeri yine görünür)
+async function veriTum(m){
+  m.innerHTML='<div id="vr_d"><div class="mu">Yükleniyor…</div></div>'+(can('sil')?'<div id="vr_t" style="margin-top:14px"></div>':'');
+  const ac=async(f,e)=>{if(e)try{await f(e)}catch(x){e.innerHTML=`<p class="warn">${esc(x.message)}</p>`}};
+  await Promise.all([ac(depoV,m.querySelector('#vr_d')),ac(veriV,m.querySelector('#vr_t'))])}
 async function veriV(m){const {data:a}=await sb.from('ayarlar').select('*'),g=k=>a?.find(x=>x.anahtar===k)?.deger;
   m.innerHTML=`<div class="card"><h3 style="margin-top:0">🗓 Otomatik Saklama Süresi</h3><p class="mu">Belirlediğiniz aydan eski kayıtlar her gün otomatik silinir (talep tarihine göre). 0 = kapalı.</p>
   <div class="bar"><label class="ck">Son</label><input id="sa" type="number" min="0" value="${g('saklama_ay')||0}" style="width:90px"><label class="ck">ay verisi tutulsun</label><label class="ck"><input id="sbt" type="checkbox" ${g('saklama_sadece_biten')!=='0'?'checked':''}> yalnızca tamamlanmış (gelen/iptal) kayıtlar silinsin</label><button class="pri" onclick="saklamaKaydet()">Kaydet</button></div>
@@ -2814,7 +2825,7 @@ function vpMount(root, OPTS) {
         const SLOTS_PER_DAY = 6; // Her gün 6 dilim (4 saatlik)
         const MAX_DAYS = 366;    // 1 tam yıl (artık yıl dahil)
         const MIN_START_DATE = '2010-10-10';
-        const MAX_UNDO = 60;
+        const MAX_UNDO = Math.max(1, Math.min(200, parseInt(OPTS.geriSayi, 10) || 60));   // Yönetim > Vardiya ayarı
         const DAY_MS = 86400000;
         const DAY_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
         const DAY_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
@@ -3472,13 +3483,56 @@ function vpMount(root, OPTS) {
             }
         }
 
-        function flushSave() {
+        // Kayıt noktası: Kaydet düğmesi, kayıt başarılı olunca Geri Al geçmişini o noktada keser
+        let kayitta = 0, noktaBekliyor = false, noktaAdet = 0, noktaKopya = null, noktaAday = null;
+        function noktaTamam() {
+            if (!noktaBekliyor) return;
+            noktaBekliyor = false;
+            noktaKopya = noktaAday;
+            undoStack.splice(0, noktaAdet);
+            redoStack = [];
+            noktaAdet = 0;
+            try { localStorage.removeItem(NOBET_PREV_STATE_KEY); } catch (e) {}
+            updateNobetUndoBtn();
+            updateUndoButtons();
+            setSaveBadge('ok');
+            showToast('Kaydedildi — Geri Al artık en fazla bu noktaya kadar gider');
+        }
+        function kaydetNokta() {
+            if (READONLY || !IN_APP) return;
+            if (saveTimer) clearTimeout(saveTimer);
+            noktaAdet = undoStack.length;
+            noktaAday = captureSnapshot();
+            noktaBekliyor = true;
+            flushSave();
+        }
+        // İptal: son kayıt noktasına (henüz Kaydet'e basılmadıysa çizelgenin açıldığı hale) döner; görünen tarih aralığı değişmez
+        function iptalNokta() {
+            if (READONLY || !noktaKopya) return;
+            if (noktaBekliyor) { showToast('Kayıt sürüyor, birazdan tekrar deneyin'); return; }
+            const hedef = () => JSON.stringify(Object.assign(JSON.parse(noktaKopya), { startDate: state.startDate, dayCount: state.dayCount, blockDays: state.blockDays }));
+            if (hedef() === captureSnapshot()) { showToast('İptal edilecek değişiklik yok'); return; }
+            openConfirmModal('Değişiklikleri İptal Et', 'Son kayıt noktasından sonra yaptığınız tüm değişiklikler silinecek ve çizelge o hale dönecek. Bu işlem geri alınamaz. Devam edilsin mi?', () => {
+                restoreSnapshot(hedef());
+                undoStack = [];
+                redoStack = [];
+                noktaAdet = 0;
+                try { localStorage.removeItem(NOBET_PREV_STATE_KEY); } catch (e) {}
+                updateNobetUndoBtn();
+                updateUndoButtons();
+                showToast('Son kayıt noktasına dönüldü');
+            });
+        }
+
+        function flushSave(hemen) {
             saveTimer = null;
             if (READONLY || !IN_APP) return;
+            if (kayitta && hemen !== true) { saveTimer = setTimeout(flushSave, 300); return; }   // önceki kayıt bitmeden yenisini gönderme
             const payload = sharedPayload();
             const json = JSON.stringify(payload);
-            if (json === lastSavedJson) return;   // yalnızca görünüm değiştiyse sunucuya gönderme
+            if (json === lastSavedJson) { noktaTamam(); return; }   // yalnızca görünüm değiştiyse sunucuya gönderme
             lastSavedJson = json;
+            kayitta++;
             setSaveBadge('saving');
             OPTS.onSave(payload);
         }
@@ -3494,6 +3548,7 @@ function vpMount(root, OPTS) {
             extraCells = [];
             undoStack = [];
             redoStack = [];
+            kayitta = 0; noktaBekliyor = false; noktaAdet = 0;
             syncInputsFromState();
             updateUndoButtons();
             updateNobetUndoBtn();
@@ -3518,6 +3573,7 @@ function vpMount(root, OPTS) {
                 if (!veri.nobetList || yeniKural) { lastSavedJson = ''; saveState(); }
                 if (!READONLY && bekleyenArife()) showToast('Arife nöbeti otomatik sayılmaz: Nöbet & Bayram ekranından elle girin');
             }
+            noktaKopya = captureSnapshot();   // İptal için ilk kayıt noktası: çizelgenin açıldığı hal
         }
 
         function hasNobetPrevSnapshot() {
@@ -3761,13 +3817,13 @@ function vpMount(root, OPTS) {
         function updateUndoButtons() {
             const uBtn = $id('undoBtn');
             const rBtn = $id('redoBtn');
-            if (uBtn) uBtn.disabled = undoStack.length === 0;
+            if (uBtn) { uBtn.disabled = undoStack.length === 0; uBtn.textContent = undoStack.length ? `↶ Geri Al (${undoStack.length})` : '↶ Geri Al'; }
             if (rBtn) rBtn.disabled = redoStack.length === 0;
         }
 
         function pushUndo() {
             undoStack.push(captureSnapshot());
-            if (undoStack.length > MAX_UNDO) undoStack.shift();
+            while (undoStack.length > MAX_UNDO) { undoStack.shift(); noktaAdet = Math.max(0, noktaAdet - 1); }
             redoStack = [];
             updateUndoButtons();
         }
@@ -3777,6 +3833,7 @@ function vpMount(root, OPTS) {
             if (!undoStack.length) return;
             redoStack.push(captureSnapshot());
             const prev = undoStack.pop();
+            noktaAdet = Math.min(noktaAdet, undoStack.length);
             restoreSnapshot(prev);
             updateUndoButtons();
             showToast('Son işlem geri alındı');
@@ -5141,11 +5198,13 @@ function vpMount(root, OPTS) {
                     if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) allDateSet.add(iso);
                 });
             });
-            // Sayılar "tutulan" nöbettir: ileri tarihli plan, günü gelince sayılır
+            // Sayılar "tutulan" nöbettir: ileri tarihli plan günü gelince sayılır. Ayar "hemen" ise yalnız ileri tarihli RESMİ TATİLLER de sayılır.
             const t = new Date();
             const today = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-            const allDates = Array.from(allDateSet).sort().filter(d => d <= (upTo || today));
-            const lastUpdateIso = allDates.length ? allDates[allDates.length - 1] : state.startDate;
+            const hemen = !upTo && !!OPTS.tatilHemen;
+            const allDates = Array.from(allDateSet).sort().filter(d => d <= (upTo || today) || (hemen && (getHoliday(d) || {}).type === 'full'));
+            const gecmis = allDates.filter(d => d <= (upTo || today));
+            const lastUpdateIso = gecmis.length ? gecmis[gecmis.length - 1] : state.startDate;
 
             // Arefe günleri dikkate alınmaz; son eklenen tam gün bayramı göster
             let lastBayramText = 'Henüz bayram kaydı yok';
@@ -5174,7 +5233,7 @@ function vpMount(root, OPTS) {
                     const isFullHol = !!(hol && hol.type === 'full');
                     const isDuty = fl.hasX || fl.hasGorevli;
 
-                    if (fl.hasDurus) {
+                    if (fl.hasDurus && iso <= (upTo || today)) {
                         durusAuto++;
                         durusDetails.push({ iso, n: dayNum(iso), note: 'Duruş nöbeti' });
                     }
@@ -5264,7 +5323,7 @@ function vpMount(root, OPTS) {
                 }
             }
 
-            return { rows, nextPerson, lastUpdateIso, lastBayramText, totalDates: allDates.length };
+            return { rows, nextPerson, lastUpdateIso, lastBayramText, totalDates: gecmis.length };
         }
 
         function openPersonCardModal(pid) {
@@ -5661,7 +5720,7 @@ function vpMount(root, OPTS) {
                     <span class="text-[10.5px] font-semibold opacity-80">En az resmi tatil nöbeti tutan kişidir (eşitlikte listede önde olan).</span>
                 </div>` : ''}
                 <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-85 px-1">
-                    <span><b>Son Güncelleme Tarihi:</b> ${trFromNum(dayNum(data.lastUpdateIso))} (${data.totalDates} gün tarandı)</span>
+                    <span><b>Son Güncelleme Tarihi:</b> ${trFromNum(dayNum(data.lastUpdateIso))} (${data.totalDates} gün tarandı)${OPTS.tatilHemen ? ' • İleri tarihli resmi tatiller sayıma dahil' : ''}</span>
                     <span><b>Eklenen Son Bayram:</b> ${escapeHtml(data.lastBayramText)}</span>
                 </div>
                 <div class="p-2.5 rounded-xl border border-sky-400/35 bg-sky-500/10 text-[11px] leading-relaxed">
@@ -6326,7 +6385,7 @@ function vpMount(root, OPTS) {
                                 const isHalf = hol.type === 'half';
                                 sh.merge(
                                     row, c1, row, c1 + 5,
-                                    isHalf ? 'ARİFE' : 'RESMİ TATİL (MESAİLİ)',
+                                    isHalf ? 'ARİFE' : 'RESMİ TATİL',
                                     { sz: 7.5, b: true, fill: isHalf ? 'FFF2CC' : 'F8CBAD', color: isHalf ? '7F6000' : '9C0006', bd: { t: M, l: M, r: M, b: T } }
                                 );
                             } else {
@@ -7378,6 +7437,8 @@ function vpMount(root, OPTS) {
             });
         });
 
+        $id('iptalBtn').addEventListener('click', iptalNokta);
+        $id('kaydetBtn').addEventListener('click', () => { kaydetNokta(); focusGrid(); });
         $id('undoBtn').addEventListener('click', () => { performUndo(); focusGrid(); });
         $id('redoBtn').addEventListener('click', () => { performRedo(); focusGrid(); });
 
@@ -7794,12 +7855,13 @@ function vpMount(root, OPTS) {
         startApp(OPTS.veri, OPTS.readonly);
         return {
             saved(ok, msg) {
-                if (ok) setSaveBadge('ok');
-                else { lastSavedJson = ''; setSaveBadge('err'); showToast(msg || 'Kaydedilemedi'); }
+                kayitta = Math.max(0, kayitta - 1);
+                if (ok) { setSaveBadge('ok'); if (!saveTimer) noktaTamam(); }
+                else { noktaBekliyor = false; lastSavedJson = ''; setSaveBadge('err'); showToast(msg || 'Kaydedilemedi'); }
             },
             reload(veri, readonly) { startApp(veri, readonly); },
             destroy() {
-                if (saveTimer) { clearTimeout(saveTimer); flushSave(); }
+                if (saveTimer) { clearTimeout(saveTimer); flushSave(true); }
                 cleanups.forEach(f => { try { f(); } catch (e) {} });
             }
         };
@@ -7842,14 +7904,18 @@ async function vpLoad(force){
 function vpFixIds(groups){const seen=new Set();(groups||[]).forEach((g,i)=>{if(!g)return;let id=String(g.id||'');if(!id||id==='g_undefined'||seen.has(id)){let n=i+1;do{id='g_ekip'+(n++)}while(seen.has(id))}g.id=id;seen.add(id)})}
 const planPeople=()=>((PLN&&PLN.veri&&PLN.veri.groups)||[]).flatMap(g=>g.members.map(m=>({id:m.id,ad:m.name,ekip:g.name,aktif:true})));
 function vpDetach(){if(VPH){try{VPH.destroy()}catch(e){}VPH=null}}
+// Çizelge ayarları (ayarlar tablosu): geri alma sayısı ve ileri tarihli tatilin ne zaman sayılacağı
+async function vpAyarOku(){const o={geriSayi:60,tatilHemen:false};try{const {data}=await sb.from('ayarlar').select('anahtar,deger').in('anahtar',['vardiya_geri_sayi','vardiya_tatil_sayim']);(Array.isArray(data)?data:[]).forEach(x=>{if(x.anahtar==='vardiya_geri_sayi')o.geriSayi=Math.max(1,Math.min(200,parseInt(x.deger,10)||60));if(x.anahtar==='vardiya_tatil_sayim')o.tatilHemen=x.deger==='hemen'})}catch(e){}return o}
+async function vpAyarKaydet(){const st=$('#va_st'),n=parseInt($('#va_g').value,10);if(!(n>=1&&n<=200)){st.textContent='⚠ Geri alma sayısı 1 ile 200 arasında olmalı.';return}
+  st.textContent='💾 Kaydediliyor…';const {error}=await sb.from('ayarlar').upsert([{anahtar:'vardiya_geri_sayi',deger:String(n)},{anahtar:'vardiya_tatil_sayim',deger:$('#va_t').value}]);st.textContent=error?'⚠ Kaydedilemedi: '+error.message:'✓ Kaydedildi. Çizelgeyi açtığınızda geçerli olur.'}
 async function vardiyaView(){
   const m=$('#main');$('#acts').innerHTML='';m.innerHTML='<div class="mu">Çizelge yükleniyor…</div>';
   try{await vpLoad(true)}catch(e){return m.innerHTML=`<p class="warn">${esc(e.message)}${/vardiya_plan/.test(e.message)?' — SQL dosyasını Supabase\'de çalıştırdınız mı?':''}</p>`}
-  sfRender();
+  sfRender();const ayr=await vpAyarOku();
   if(tab!=='vardiya')return;
   vpDetach();try{localStorage.setItem('vardiya_theme_mode',TEMA==='koyu'?'dark':'light')}catch(e){}
   m.innerHTML=document.getElementById('vp_html').innerHTML;
-  VPH=vpMount(m.querySelector('#vpRoot'),{veri:PLN.veri,readonly:!can('vardiya'),onSave:veri=>vpSave(veri)})}
+  VPH=vpMount(m.querySelector('#vpRoot'),{veri:PLN.veri,readonly:!can('vardiya'),onSave:veri=>vpSave(veri),...ayr})}
 async function vpSave(veri){
   const say=(ok,msg)=>{if(VPH)VPH.saved(ok,msg)},ad=me.full_name||me.email;
   try{let r=await sb.rpc('vardiya_plan_kaydet',{p_veri:veri,p_rev:PLN?PLN.rev:0,p_zorla:false,p_ad:ad});if(r.error)throw r.error;
@@ -7881,7 +7947,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||!me)return
   vpLoad(true).then(swYenile).catch(()=>{})});
 function swModal(){const m=modal(`<h3>👷 Vardiya Durumu</h3><div class="swg" style="grid-template-columns:1fr;margin:0">${swHTML()}</div><div class="bar"><button class="pri" id="sm_g">📅 Çizelgeye git</button><button id="sm_x">Kapat</button></div>`);m.querySelector('#sm_x').onclick=()=>m.remove();m.querySelector('#sm_g').onclick=()=>{m.remove();go('vardiya')}}
 // ---- Yönetim > Vardiya & Ekipler: ekip adları, personel sırası, formen
-let vdT=null,vdBusy=false;
+let vdT=null,vdBusy=false,VAYR=null;
 async function vpPush(m){
   const v=PLN.veri;if(vdT)clearTimeout(vdT);const st=document.getElementById('vd_st');if(st)st.textContent='💾 Kaydediliyor…';
   vdT=setTimeout(async()=>{vdT=null;try{let r=await sb.rpc('vardiya_plan_kaydet',{p_veri:v,p_rev:PLN.rev,p_zorla:false,p_ad:me.full_name||me.email});if(r.error)throw r.error;
@@ -7893,8 +7959,12 @@ const vdId=p=>p+'_'+Math.random().toString(36).slice(2,9);
 async function vardV(m,local){
   try{await vpLoad(!local)}catch(e){return m.innerHTML=`<p class="warn">${esc(e.message)}</p>`}
   const ed=can('vardiya');if(!PLN.veri)PLN.veri={v:2,groups:[],minShift:4,cells:{}};const v=PLN.veri,G=v.groups;
-  const dis=ed?'':'disabled';
+  const dis=ed?'':'disabled',ayr=ed?(local&&VAYR||(VAYR=await vpAyarOku())):null;
   m.innerHTML=`<div class="card"><h3 style="margin-top:0">📅 Vardiya Ekipleri ve Personel</h3><p class="mu">Ekip adlarını, personel sırasını ve <b>formeni</b> buradan belirleyin. Çizelgedeki sıra ve başlıklar bu listeye göre görünür. Vardiya saatlerini <b>Vardiya</b> sekmesinden girersiniz.${ed?'':' (Düzenleme yetkiniz yok.)'}</p><div class="bar"><span id="vd_st" class="mu"></span><span class="sp"></span>${ed?'<button onclick="vdYedek()">🕘 Yedekten Geri Yükle</button>':''}<button onclick="go(\'vardiya\')">📅 Çizelgeyi Aç</button></div></div>
+  ${ed?`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">⚙️ Çizelge Ayarları</h3>
+   <div class="fg"><div><label style="display:block;margin-bottom:4px">İleri tarihli resmi tatil nöbeti ne zaman sayılsın?</label><select id="va_t" style="width:100%"><option value="gun" ${ayr.tatilHemen?'':'selected'}>Günü gelince</option><option value="hemen" ${ayr.tatilHemen?'selected':''}>Çizelgeye X koyunca hemen</option></select></div>
+   <div><label style="display:block;margin-bottom:4px">En fazla kaç işlem geri alınabilsin? (1–200)</label><input id="va_g" type="number" min="1" max="200" value="${ayr.geriSayi}" style="width:100%"></div></div><div class="mu" style="margin-top:8px">Geri alma geçmişi yalnızca açık olan sayfada tutulur, veritabanında yer kaplamaz. Çizelgede <b>Kaydet</b> düğmesine basınca geçmiş o noktada sıfırlanır.</div>
+   <div class="bar"><button class="pri" onclick="vpAyarKaydet()">💾 Ayarları Kaydet</button><span id="va_st" class="mu"></span></div></div>`:''}
   ${G.map((g,gi)=>`<div class="card" style="margin-top:12px"><div class="bar"><input value="${esc(g.name)}" ${dis} data-gn="${gi}" style="flex:1;min-width:160px;font-weight:700"><span class="mu">${g.members.length} kişi</span>${ed?`<button data-gu="${gi}" ${gi?'':'disabled'}>↑</button><button data-gd="${gi}" ${gi<G.length-1?'':'disabled'}>↓</button><button class="r" data-gx="${gi}">🗑</button>`:''}</div>
    ${g.members.map((p,pi)=>`<div class="bar" style="margin:6px 0"><input value="${esc(p.name)}" ${dis} data-pn="${gi}.${pi}" style="flex:1;min-width:150px"><label class="ck"><input type="checkbox" ${p.isFormen?'checked':''} ${dis} data-pf="${gi}.${pi}"> ⭐ Formen</label>${ed?`<select data-pm="${gi}.${pi}"><option value="">Ekibe taşı…</option>${G.map((h,hi)=>hi===gi?'':`<option value="${hi}">${esc(h.name)}</option>`).join('')}</select><button data-pu="${gi}.${pi}" ${pi?'':'disabled'}>↑</button><button data-pd="${gi}.${pi}" ${pi<g.members.length-1?'':'disabled'}>↓</button><button class="r" data-px="${gi}.${pi}">🗑</button>`:''}</div>`).join('')}
    ${ed?`<div class="bar"><input placeholder="Yeni personel adı" data-pa="${gi}" style="flex:1;min-width:150px"><button class="pri" data-pab="${gi}">＋ Personel Ekle</button></div>`:''}</div>`).join('')||'<div class="card mu" style="margin-top:12px">Henüz ekip yok.</div>'}
