@@ -41,6 +41,7 @@ a{color:var(--c)}.mu{color:var(--mu)}.warn{color:var(--er);font-weight:600;font-
 .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0 12px;margin-bottom:12px;border-bottom:1px solid var(--ln)}
 .logo{font:700 20px/1.1 'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;letter-spacing:.02em;color:var(--tx)}
 .top .pt{display:none;font-weight:600;font-size:17px}
+.ver{font:500 12px/1 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:0;opacity:.7;margin-left:7px;white-space:nowrap}.top .ptw{display:none}
 .chip{padding:6px 10px;font-size:13px;color:var(--mu)}.chip b{color:var(--tx);font-weight:600;text-transform:capitalize}
 .bk,.mb,.bellb{padding:7px 10px}.bk svg,.mb svg{width:20px;height:20px;display:block}.mb{display:none}
 .bellb{position:relative}.bellb[hidden]{display:none}
@@ -208,7 +209,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom));font-size:15px}
 .wrap{padding:calc(env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left))}
 html{overflow-x:hidden;max-width:100%}
 .top{position:sticky;top:env(safe-area-inset-top);z-index:35;margin:0 -10px 10px;padding:8px 10px;gap:8px;background:var(--rail);color:#fff;border:0;flex-wrap:nowrap}
-.top .logo,.top .tb{display:none}.top .pt{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.mb{display:inline-flex}.bk{min-width:42px}
+.top .logo,.top .tb{display:none}.top .pt{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.top .ptw{display:flex;flex-direction:column;gap:3px;min-width:0}.top .mver{font-size:11px;margin-left:0}.mb{display:inline-flex}.bk{min-width:42px}
 .top .bk,.top .bellb,.top .mb{background:#ffffff14;border-color:transparent;color:#fff}
 .wn{display:none}
 .mn{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;flex-wrap:nowrap;background:var(--sf);border-top:1px solid var(--ln)}
@@ -1478,6 +1479,7 @@ td.ac{display:table-cell}td.ac button{margin:0 4px 4px 0}#tb td:nth-child(5){whi
 </div></template>
 <script>
 const SUPABASE_URL='https://pteplorcwsgxkkjhnkyl.supabase.co', SUPABASE_KEY='sb_publishable_lMeVRrrkTQDlAk6oxSy21A_qcRN0slr';
+const SURUM='v1.0'; // her teslimde artar; ekranda FEOM yazisinin yaninda gorunur
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s),A=$('#app');
 let TEMA='acik';try{if(localStorage.getItem('feom_tema')==='koyu')TEMA='koyu'}catch(e){}
@@ -1625,7 +1627,7 @@ async function refs(){
 function msgView(t,m){A.innerHTML=`<div class="card center view"><h2>${t}</h2><p class="mu">${m}</p><button onclick="out()">Çıkış</button> <button class="pri" onclick="boot()">Yenile</button></div>`}
 async function out(){document.getElementById('swf')?.remove();PLN=null;await sb.auth.signOut();boot()}
 function authView(reg){
-  A.innerHTML=`<div class="card center view"><div class="logo" style="font-size:28px;margin-bottom:8px">⚡ FEOM TAKİP</div><div class="mu" style="margin-bottom:10px">Malzeme · Hizmet · Sipariş Takip Sistemi</div>
+  A.innerHTML=`<div class="card center view"><div class="logo" style="font-size:28px;margin-bottom:8px">⚡ FEOM TAKİP<span class="ver">${SURUM}</span></div><div class="mu" style="margin-bottom:10px">Malzeme · Hizmet · Sipariş Takip Sistemi</div>
   ${reg?'<input id="n" placeholder="Ad Soyad" style="width:100%;margin:4px 0">':''}
   <input id="e" type="email" placeholder="E-posta" style="width:100%;margin:4px 0">
   <input id="p" type="password" placeholder="Şifre" style="width:100%;margin:4px 0">
@@ -1652,8 +1654,8 @@ function appView(){
   const nv=[...NV];if(yetkiY())nv.push(['yonet','Yönetim']);
   const bd=k=>k==='yonet'&&pend?`<i class="bd">${pend}</i>`:'',moreOn=!MP.some(x=>x[0]===tab);
   const ttl=(tab==='yonet'?'Yönetim':(NV.find(x=>x[0]===tab)||[0,''])[1]);
-  A.innerHTML=`<header class="top"><button class="bk" onclick="geri()" aria-label="Geri" style="${tab==='ozet'?'visibility:hidden':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo">⚡ FEOM TAKİP</div><span class="pt">${ttl}</span><span class="sp"></span><button class="pri qk" onclick="hizliIstek()">＋ İstek</button><button id="bell" class="bellb" onclick="ekBildirim()" hidden title="Ekipman uyarıları">🔔<i class="bd"></i></button><div class="chip tb">👤 ${esc(me.full_name||me.email)} · <b>${esc(me.unvan)}</b></div><button class="tb" onclick="tema()" title="Açık / koyu tema">🎨</button><button class="tb" onclick="out()">Çıkış</button><button class="mb" onclick="moreSheet()" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
-  <nav class="nav wn"><div class="brand">FEOM<small>Malzeme, hizmet ve sipariş takibi</small></div>${nv.map(([k,t])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><span class="ic">${svg(k)}</span><span class="tx">${t}</span>${bd(k)}</button>`).join('')}</nav>
+  A.innerHTML=`<header class="top"><button class="bk" onclick="geri()" aria-label="Geri" style="${tab==='ozet'?'visibility:hidden':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo">⚡ FEOM TAKİP<span class="ver">${SURUM}</span></div><span class="ptw"><span class="pt">${ttl}</span><span class="ver mver">${SURUM}</span></span><span class="sp"></span><button class="pri qk" onclick="hizliIstek()">＋ İstek</button><button id="bell" class="bellb" onclick="ekBildirim()" hidden title="Ekipman uyarıları">🔔<i class="bd"></i></button><div class="chip tb">👤 ${esc(me.full_name||me.email)} · <b>${esc(me.unvan)}</b></div><button class="tb" onclick="tema()" title="Açık / koyu tema">🎨</button><button class="tb" onclick="out()">Çıkış</button><button class="mb" onclick="moreSheet()" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+  <nav class="nav wn"><div class="brand">FEOM<span class="ver">${SURUM}</span><small>Malzeme, hizmet ve sipariş takibi</small></div>${nv.map(([k,t])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><span class="ic">${svg(k)}</span><span class="tx">${t}</span>${bd(k)}</button>`).join('')}</nav>
   <nav class="nav mn">${MP.map(([k,t])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${svg(k)}<span>${t}</span></button>`).join('')}<button class="${moreOn?'on':''}" onclick="moreSheet()">${svg('more')}<span>Menü</span>${pend&&yetkiY()?`<i class="bd">${pend}</i>`:''}</button></nav>
   <div id="ekb" class="ekb" hidden></div>
   <div id="stb" class="ekb" hidden></div>
