@@ -277,7 +277,7 @@ td.ac{display:table-cell}td.ac button{margin:0 4px 4px 0}#tb td:nth-child(5){whi
 .bkm-g{border-collapse:separate;border-spacing:0;font-size:12px;color:var(--tx)}
 .bkm-g th,.bkm-g td{border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);padding:0}
 .bkm-g thead th{position:sticky;top:0;z-index:3;background:var(--sf2);font-weight:600}
-.bkm-g .bkm-n{position:sticky;left:0;z-index:2;background:var(--sf);width:330px;min-width:330px;text-align:left}
+.bkm-g .bkm-n{position:sticky;left:0;z-index:2;background:var(--sf);width:330px;min-width:330px;max-width:330px;box-sizing:border-box;overflow:hidden;text-align:left}
 .bkm-g thead .bkm-n{z-index:4;padding:8px 10px;background:var(--sf2);color:var(--mu)}
 .bkm-g thead button{border:0;border-radius:0;width:28px;min-height:0;padding:5px 0;background:none;line-height:1.15;font-weight:700;color:var(--c);display:block}
 .bkm-g thead button small{display:block;font-weight:400;color:var(--mu);font-size:10px}
@@ -289,6 +289,11 @@ td.ac{display:table-cell}td.ac button{margin:0 4px 4px 0}#tb td:nth-child(5){whi
 .bkm-g .bkm-e{border:0;background:none;text-align:left;width:100%;border-radius:0;min-height:0;padding:5px 10px;display:grid;grid-template-columns:26px 1fr;gap:6px;line-height:1.3;white-space:normal;font-weight:400}
 .bkm-g .bkm-e:hover{background:color-mix(in srgb,var(--c) 10%,var(--sf))}.bkm-g .bkm-ro{cursor:default}.bkm-g .bkm-ro:hover{background:none}
 .bkm-g .bkm-e small{color:var(--mu);display:block}.bkm-g .bkm-e small.bkm-q{color:var(--wa);font-weight:600}
+.bkm-g .bkm-l{position:sticky;left:330px;z-index:2;background:var(--sf);width:30px;min-width:30px;font-size:10px;color:var(--mu);text-align:center;font-weight:600}
+.bkm-g thead .bkm-l{z-index:4;background:var(--sf2)}.bkm-g tr.bkm-b td.bkm-l{background:var(--sf2)}
+.bkm-g td.bkm-gt{width:28px;min-width:28px;height:22px;text-align:center;font-weight:700;color:var(--ok);background:color-mix(in srgb,var(--ok) 5%,var(--sf));user-select:none}
+.bkm-g tr.bkm-p1 td{border-bottom-style:dashed}.bkm-g td.bkm-gt.bkm-y{background:var(--bky)!important}.bkm-g td.bkm-gt.bkm-gc{box-shadow:inset 0 0 0 2px var(--wa)}
+.bkm-g td.bkm-gt.bkm-ed{cursor:pointer}.bkm-g td.bkm-gt.bkm-ed:hover{background:color-mix(in srgb,var(--ok) 25%,var(--sf))}
 .bkm-g td.bkm-c{width:28px;min-width:28px;height:30px;text-align:center;font-weight:700;user-select:none}
 .bkm-g td.bkm-ed{cursor:pointer}.bkm-g td.bkm-ed:hover{background:color-mix(in srgb,var(--c) 20%,var(--sf))}
 .bkm-g td.bkm-y{background:var(--bky)!important;color:var(--ok)}.bkm-g td.bkm-z{background:var(--bkz)!important;color:var(--er)}
@@ -329,12 +334,15 @@ html[data-t=koyu] .bkm-fl img{filter:invert(1)}
 .bkm-wk{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;margin:6px 0}
 .bkm-wk button{padding:6px 0;min-height:0;font-size:13px}.bkm-wk button[aria-pressed=true]{background:var(--tx);color:var(--sf);border-color:var(--tx)}
 .bkm-dr{margin-top:8px;font-size:12px;min-height:16px}
+.bkm-yz{margin:0 0 10px;padding:10px 14px}.bkm-yzh{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}.bkm-yzh .pb{display:inline-block;vertical-align:middle;margin-left:6px}
+.bkm-yzl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.bkm-yzb{font-size:12.5px;padding:3px 9px;border:1px solid var(--ln);border-radius:99px;background:var(--sf2)}
+.bkm-mod{margin:0 0 8px}.bkm-mod button[aria-pressed=true]{background:var(--tx);border-color:var(--tx);color:var(--sf)}
 .bkm-oz{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:0 0 14px;cursor:pointer;border-left:4px solid var(--ok)}.bkm-oz:hover{background:var(--sf2)}
 #bkToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tx);color:var(--sf);border-radius:9px;padding:10px 16px;display:flex;gap:14px;align-items:center;z-index:70;max-width:92vw;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 #bkToast[hidden]{display:none}#bkToast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;padding:0;min-height:0}
 #bkPrint{display:none}
 @media(max-width:768px){
-.bkm-g .bkm-n{width:190px;min-width:190px}.bkm-gw{max-height:calc(100dvh - 300px)}
+.bkm-g .bkm-n{width:190px;min-width:190px;max-width:190px}.bkm-g .bkm-l{left:190px}.bkm-gw{max-height:calc(100dvh - 300px)}
 .bkm-strip{grid-template-columns:repeat(13,1fr)}.bkm-set{grid-template-columns:1fr}
 .bkm-fh{grid-template-columns:1fr}.bkm-fh>div{border-right:0;border-bottom:1px solid var(--tx)}.bkm-fh>div:last-child{border-bottom:0}
 .bkm-wk{grid-template-columns:repeat(8,1fr)}#bkToast{bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -1626,7 +1634,7 @@ body.bkm-printing #bkPrint{display:block!important;color:#000;font-family:Arial,
 </div></template>
 <script>
 const SUPABASE_URL='https://pteplorcwsgxkkjhnkyl.supabase.co', SUPABASE_KEY='sb_publishable_lMeVRrrkTQDlAk6oxSy21A_qcRN0slr';
-const SURUM='v1.8'; // her teslimde artar; ekranda FEOM yazisinin yaninda gorunur
+const SURUM='v2.0'; // her teslimde artar; ekranda FEOM yazisinin yaninda gorunur
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s),A=$('#app');
 let TEMA='acik';try{if(localStorage.getItem('feom_tema')==='koyu')TEMA='koyu'}catch(e){}
@@ -1867,6 +1875,13 @@ const bkBolgeler=()=>BK.yil[bkU.y].bolge,bkTal=id=>BK.tal.find(t=>t.id===id),bkT
 const bkBul=id=>{for(const b of bkBolgeler()){const i=b.is.find(x=>x.id===id);if(i)return{b,i}}};
 const bkKay=(id,w=bkU.w)=>BKK[w+'|'+id]||{},bkHaftaIs=(b,w)=>b.is.filter(i=>i.h.includes(w));
 const bkSay=w=>bkBolgeler().reduce((n,b)=>n+bkHaftaIs(b,w).length,0),bkSecili=()=>bkBolgeler().filter(b=>!bkU.b||b.id===bkU.b);
+// Yıllık planda her bakımın iki satırı var: P.T (planlanan hafta = i.h) ve G.T (gerçekleşen hafta = o haftanın kaydı "yapıldı").
+const bkGT=(i,kadar=99)=>Object.keys(BKK).filter(k=>{const [w,id]=k.split('|');return id===i.id&&+w<=kadar&&BKK[k].d===1}).map(k=>+k.split('|')[0]);
+// tamamlanma: bakım başına sayılan = min(planlanan, gerçekleşen) → gecikmeli / erken yapılanlar da sayılır, fazlası %100'ü aşmaz.
+// zamanında = planlanan haftasında yapılan; farklı haftada = sayılan − zamanında; kadar: yalnız o haftaya kadar planlanan ve yapılanlar
+function bkYuzde(L=bkBolgeler(),kadar=99){const R=L.map(b=>{let p=0,y=0,zm=0;for(const i of b.is){const P=i.h.filter(w=>w<=kadar),G=bkGT(i,kadar);p+=P.length;y+=Math.min(P.length,G.length);zm+=P.filter(w=>G.includes(w)).length}return{b,p,y,zm,fh:y-zm<0?0:y-zm,z:0}});
+  const T=R.reduce((a,x)=>({p:a.p+x.p,y:a.y+x.y,zm:a.zm+x.zm,fh:a.fh+x.fh}),{p:0,y:0,zm:0,fh:0});const pc=x=>x.p?Math.round(x.y/x.p*1000)/10:0;R.forEach(x=>{x.pc=pc(x);x.ym=x.p-x.y});T.pc=pc(T);T.ym=T.p-T.y;return{R,T}}
+const bkPc=v=>'%'+String(v).replace('.',',');
 const bkHAlt=(b,w)=>`${bkBuyuk(b.ad)} BÖLGESİ ${w}.HAFTASI`,bkYAlt=b=>`${bkBuyuk(b.ad)} BÖLGESİ ${bkU.y} YILI`;
 function bkToast(m,geri){let t=document.getElementById('bkToast');if(!t){t=document.createElement('div');t.id='bkToast';t.setAttribute('role','status');document.body.appendChild(t)}
   t.innerHTML=`<span>${esc(m)}</span>`+(geri?'<button type="button">Geri al</button>':'');t.hidden=false;
@@ -1912,16 +1927,24 @@ async function bkYilSec(y){bkU.y=y;bkU.b='';const BH=bkBuHafta();bkU.w=y===BH.y?
 const bkCipler=()=>`<button class="bkm-chip" data-b="" aria-pressed="${!bkU.b}">Tüm bölgeler</button>`+bkBolgeler().map(b=>`<button class="bkm-chip" data-b="${esc(b.id)}" aria-pressed="${bkU.b===b.id}">${esc(b.ad)}</button>`).join('');
 function bkBaslik(k,alt){const f=BK_SABIT[k];return `<div class="bkm-fh"><div class="bkm-fl"><img src="${BK_LOGO}" alt=""><span>${esc(BK_SABIT.firma).replace(/\n/g,'<br>')}</span></div><div class="bkm-fm"><div>${esc(f.baslik)}</div><div>${esc(alt)}</div></div><div class="bkm-fd">${BK_DOK.map(([a,l])=>`<span>${l}</span><span>:</span><span>${esc(f[a])}</span>`).join('')}</div></div>`}
 function bkHucre(i,w,BH){const k=bkKay(i.id,w),p=i.h.includes(w),cur=w===BH.w&&bkU.y===BH.y;
-  return `<td class="bkm-c${cur?' bkm-cur':''}${p&&k.d===1?' bkm-y':p&&k.d===0?' bkm-z':''}${can('bakim')?' bkm-ed':''}" data-i="${esc(i.id)}" data-w="${w}">${p?'X':''}</td>`}
+  return `<td class="bkm-c${cur?' bkm-cur':''}${p&&k.d===0?' bkm-z':''}${can('bakim')?' bkm-ed':''}" data-i="${esc(i.id)}" data-w="${w}"${p?` title="${w}. hafta planlandı${k.d===0?', haftalık formda yapılmadı işaretli':''}"`:''}>${p?'X':''}</td>`}
+function bkHucreG(i,w,BH){const k=bkKay(i.id,w),g=k.d===1,cur=w===BH.w&&bkU.y===BH.y,gec=g&&!i.h.includes(w);
+  return `<td class="bkm-gt${cur?' bkm-cur':''}${g?' bkm-y':''}${gec?' bkm-gc':''}${bkCanF()?' bkm-ed':''}" data-g="${esc(i.id)}" data-w="${w}"${g?` title="${w}. haftada yapıldı${gec?' (planlanan haftadan farklı)':''}"`:''}>${g?'X':''}</td>`}
 function bkYeniYilNot(){const BH=bkBuHafta(),ny=new Date().getFullYear();const y=[BH.y,ny].find(y=>!BK.yil[y]&&y>Math.max(...Object.keys(BK.yil).map(Number)));
   return y&&can('bakim')?`<div class="bkm-note">${y} yılının planı henüz yok. <button data-a="yy">📅 ${y} planını ${Math.max(...Object.keys(BK.yil).map(Number))} planından kopyalayarak aç</button></div>`:''}
-function bkCYil(){const BH=bkBuHafta(),W=[...Array(bkHsG())].map((_,i)=>i+1),q=bkBolgeler().reduce((n,b)=>n+b.is.filter(i=>i.chk).length,0),ed=can('bakim');
+function bkCYuzde(){const BH=bkBuHafta(),gecmis=bkU.y<BH.y?99:bkU.y===BH.y?BH.w:0,A=bkYuzde(bkSecili()),G=gecmis?bkYuzde(bkSecili(),gecmis):null;
+  const bar=pc=>`<span class="pb" style="--k:var(--ok);width:110px"><b style="width:${Math.min(100,pc)}%"></b></span>`;
+  return `<div class="card bkm-yz"><div class="bkm-yzh"><div><b>${bkU.y} tamamlanma: ${bkPc(A.T.pc)}</b> ${bar(A.T.pc)}<div class="mu">${A.T.y} / ${A.T.p} planlı bakım yapıldı (${A.T.zm} zamanında${A.T.fh?`, ${A.T.fh} farklı haftada`:''})${bkU.b?' · seçili bölge':''}</div></div>${G&&gecmis<bkHsG()?`<div><b>Bugüne kadar (${gecmis}. haftaya dek): ${bkPc(G.T.pc)}</b><div class="mu">${G.T.y} / ${G.T.p} yapıldı</div></div>`:''}</div>
+  <div class="bkm-yzl">${A.R.map(x=>`<span class="bkm-yzb"><b>${esc(x.b.ad)}</b> ${bkPc(x.pc)} <span class="mu">${x.y}/${x.p}</span></span>`).join('')}</div></div>`}
+function bkCYil(){const BH=bkBuHafta(),W=[...Array(bkHsG())].map((_,i)=>i+1),q=bkBolgeler().reduce((n,b)=>n+b.is.filter(i=>i.chk).length,0),ed=can('bakim'),ef=bkCanF();
   return `${bkYeniYilNot()}<div class="bkm-bar">${bkCipler()}<span class="sp"></span>${ed?'<button data-a="ekle">＋ Bakım ekle</button>':''}</div>
+  ${bkCYuzde()}
+
   ${q&&ed?`<div class="bkm-note">${q} bakımın talimat numarası tahminî girildi ("teyit et" yazanlar). Bakımın adına tıklayıp doğrula ya da <button data-a="teyit">Hepsi doğru</button></div>`:''}
-  <div class="aranot">Bir haftanın formunu açmak için üstteki hafta numarasına dokun.${ed?' Kutuya dokununca o hafta plana X eklenir ya da kalkar.':''} Yeşil: yapıldı, kırmızı: yapılmadı.</div>
-  <div class="bkm-gw"><table class="bkm-g"><thead><tr><th class="bkm-n">Bakım yapılacak tesisin adı</th>${W.map(w=>`<th class="${w===BH.w&&bkU.y===BH.y?'bkm-cur':''}"><button data-h="${w}" title="${w}. hafta: ${bkSay(w)} bakım" aria-label="${w}. haftayı aç">${w}<small>${bkSay(w)}</small></button></th>`).join('')}</tr></thead><tbody>
-  ${bkSecili().map(b=>`<tr class="bkm-b"><td class="bkm-n">${esc(b.ad)} <span class="mu">${b.is.length} bakım</span>${ed?`<button data-a="ekle" data-bb="${esc(b.id)}">Ekle</button>`:''}</td>${W.map(w=>`<td class="mu bkm-sy">${bkHaftaIs(b,w).length||''}</td>`).join('')}</tr>`+
-  b.is.map(i=>`<tr><td class="bkm-n"><${ed?`button class="bkm-e" data-e="${esc(i.id)}"`:'div class="bkm-e bkm-ro"'}><span class="mu">${esc(i.no)}</span><span>${esc(i.ad)}<small class="${i.chk&&ed?'bkm-q':''}">${esc(bkTal(i.tal)?.kod||'Talimat yok')}${i.chk&&ed?' (teyit et)':''}</small></span></${ed?'button':'div'}></td>${W.map(w=>bkHucre(i,w,BH)).join('')}</tr>`).join('')).join('')||`<tr><td class="bkm-n" style="padding:14px">${ed?'Henüz bölge yok. Ayarlar sekmesinden bölge ekle.':'Henüz plan girilmemiş.'}</td></tr>`}
+  <div class="aranot">Her bakımın iki satırı var: <b>P.T</b> planlanan hafta, <b>G.T</b> gerçekleşen hafta.${ed?' P.T satırına dokununca o hafta plana X eklenir ya da kalkar.':''}${ef?' Bakım yapıldığında G.T satırında yapıldığı haftaya dokun (planlanan haftadan farklı olabilir); tekrar dokununca kalkar.':''} Haftalık formda "Yapıldı" işaretlenince de G.T satırına X düşer. Bir haftanın formunu açmak için üstteki hafta numarasına dokun.</div>
+  <div class="bkm-gw"><table class="bkm-g"><thead><tr><th class="bkm-n">Bakım yapılacak tesisin adı</th><th class="bkm-l"></th>${W.map(w=>`<th class="${w===BH.w&&bkU.y===BH.y?'bkm-cur':''}"><button data-h="${w}" title="${w}. hafta: ${bkSay(w)} bakım" aria-label="${w}. haftayı aç">${w}<small>${bkSay(w)}</small></button></th>`).join('')}</tr></thead><tbody>
+  ${bkSecili().map(b=>`<tr class="bkm-b"><td class="bkm-n">${esc(b.ad)} <span class="mu">${b.is.length} bakım · ${bkPc(bkYuzde([b]).T.pc)}</span>${ed?`<button data-a="ekle" data-bb="${esc(b.id)}">Ekle</button>`:''}</td><td class="bkm-l"></td>${W.map(w=>`<td class="mu bkm-sy">${bkHaftaIs(b,w).length||''}</td>`).join('')}</tr>`+
+  b.is.map(i=>`<tr class="bkm-p1"><td class="bkm-n" rowspan="2"><${ed?`button class="bkm-e" data-e="${esc(i.id)}"`:'div class="bkm-e bkm-ro"'}><span class="mu">${esc(i.no)}</span><span>${esc(i.ad)}<small class="${i.chk&&ed?'bkm-q':''}">${esc(bkTal(i.tal)?.kod||'Talimat yok')}${i.chk&&ed?' (teyit et)':''}</small></span></${ed?'button':'div'}></td><td class="bkm-l">P.T</td>${W.map(w=>bkHucre(i,w,BH)).join('')}</tr><tr class="bkm-g1"><td class="bkm-l">G.T</td>${W.map(w=>bkHucreG(i,w,BH)).join('')}</tr>`).join('')).join('')||`<tr><td class="bkm-n" colspan="2" style="padding:14px">${ed?'Henüz bölge yok. Ayarlar sekmesinden bölge ekle.':'Henüz plan girilmemiş.'}</td></tr>`}
   </tbody></table></div>`}
 function bkCHafta(){const BH=bkBuHafta(),p=bkPzt(bkU.y,bkU.w),L=bkSecili().filter(b=>bkHaftaIs(b,bkU.w).length),bos=bkSecili().filter(b=>!bkHaftaIs(b,bkU.w).length),ed=can('bakim'),ef=bkCanF();
   return `<div class="bkm-strip" style="--bkn:${Math.ceil(bkHsG()/2)}">${[...Array(bkHsG())].map((_,i)=>i+1).map(w=>`<button data-h="${w}" aria-current="${w===bkU.w}" class="${w===BH.w&&bkU.y===BH.y?'bkm-now':''}">${w}<small>${bkSay(w)}</small></button>`).join('')}</div>
@@ -1945,7 +1968,11 @@ function bkCAyar(){const im=BK.set.imza,F=(a,l)=>`<label class="bkm-f">${l}<inpu
 // ---- olaylar
 function bkOlay(R){
   R.onclick=e=>{const c=e.target.closest('td.bkm-c');
-    if(c){if(!can('bakim'))return;const r=bkBul(c.dataset.i);if(!r)return;const w=+c.dataset.w,i=r.i;i.h=i.h.includes(w)?i.h.filter(x=>x!==w):[...i.h,w].sort((a,b)=>a-b);bkDegisti();bkCiz();return}
+    const g=e.target.closest('td.bkm-gt');
+    if(g){if(!bkCanF())return;const r=bkBul(g.dataset.g);if(!r)return;const w=+g.dataset.w,k=bkKay(r.i.id,w);
+      bkYaz([{id:r.i.id,w,o:k.d===1?{d:null}:{d:1,t:k.t||bkPzt(bkU.y,w).toISOString().slice(0,10)}}]);bkCiz();return}
+    if(c){const r=bkBul(c.dataset.i);if(!r)return;const w=+c.dataset.w,i=r.i;
+      if(!can('bakim'))return;i.h=i.h.includes(w)?i.h.filter(x=>x!==w):[...i.h,w].sort((a,b)=>a-b);bkDegisti();bkCiz();return}
     const t=e.target.closest('button');if(!t)return;const d=t.dataset;
     if(d.b!==undefined){bkU.b=d.b;bkCiz()}
     else if(d.h){bkU.w=+d.h;bkU.v='hafta';bkCiz();scrollTo(0,0)}
@@ -2086,9 +2113,15 @@ async function bkYilXlsx(L){if(!L.length)throw Error('bölge yok');const wb=new 
     const N=Math.max(b.is.length,19);
     for(let n=0;n<N;n++){const r=9+n*2,i=b.is[n],st=i?Math.ceil(i.ad.length/46):1;ws.getRow(r).height=ws.getRow(r+1).height=Math.max(12,(st*10.5+2)/2);
       bkKutu(ws,r,1,r+1,1,i?(isNaN(+i.no)||i.no===''?i.no:+i.no):n+1);bkKutu(ws,r,2,r+1,2,i?i.ad:'',{h:'left'});bkKutu(ws,r,3,r,3,'P.T',{s:7});bkKutu(ws,r+1,3,r+1,3,'G.T',{s:7});
-      for(let w=1;w<=bkHsG();w++){const p=i&&i.h.includes(w);bkKutu(ws,r,w+3,r,w+3,p?'X':'',{w:false});bkKutu(ws,r+1,w+3,r+1,w+3,p&&bkKay(i.id,w).d===1?'X':'',{w:false})}}
-    const r=9+N*2;bkKutu(ws,r,1,r,28,'Hazırlayan: '+(BK.set.imza.haz||''),{s:9,v:'top'});bkKutu(ws,r,29,r,Z,'Onaylayan: '+(BK.set.imza.ona||''),{s:9,v:'top'});ws.getRow(r).height=44;
+      for(let w=1;w<=bkHsG();w++){const p=i&&i.h.includes(w);bkKutu(ws,r,w+3,r,w+3,p?'X':'',{w:false});bkKutu(ws,r+1,w+3,r+1,w+3,i&&bkKay(i.id,w).d===1?'X':'',{w:false})}}
+    const Y1=bkYuzde([b]).T,r0=9+N*2;bkKutu(ws,r0,1,r0,Z,`TAMAMLANMA: ${bkPc(Y1.pc)}   (Planlanan: ${Y1.p}   Yapılan: ${Y1.y}   Zamanında: ${Y1.zm}   Farklı haftada: ${Y1.fh}   Yapılmayan: ${Y1.ym})`,{b:1,s:9,h:'left',i:1});ws.getRow(r0).height=18;
+    const r=r0+1;bkKutu(ws,r,1,r,28,'Hazırlayan: '+(BK.set.imza.haz||''),{s:9,v:'top'});bkKutu(ws,r,29,r,Z,'Onaylayan: '+(BK.set.imza.ona||''),{s:9,v:'top'});ws.getRow(r).height=44;
     ws.pageSetup.printArea=`A1:${ws.getColumn(Z).letter}${r}`}
+  {const A=bkYuzde(L),ws=wb.addWorksheet(bkSayfaAdi(wb,'TAMAMLANMA'),{views:[{showGridLines:false}]});[24,13,11,13,16,13,14].forEach((x,i)=>ws.getColumn(i+1).width=x);
+   bkKutu(ws,1,1,1,7,`${bkU.y} YILI PERİYODİK BAKIM TAMAMLANMA ORANLARI`,{b:1,s:11});ws.getRow(1).height=24;
+   ['BÖLGE','PLANLANAN','YAPILAN','ZAMANINDA','FARKLI HAFTADA','YAPILMAYAN','TAMAMLANMA'].forEach((t,c)=>bkKutu(ws,2,c+1,2,c+1,t,{b:1,s:9}));
+   [...A.R.map(x=>[x.b.ad,x]),['GENEL',A.T]].forEach(([ad,x],n)=>{const r=3+n,g=ad==='GENEL'&&n===A.R.length;[ad,x.p,x.y,x.zm,x.fh,x.ym].forEach((v,c)=>bkKutu(ws,r,c+1,r,c+1,v,{s:10,b:g,h:c?'center':'left',i:c?0:1}));const k=bkKutu(ws,r,7,r,7,x.p?x.y/x.p:0,{s:10,b:1});k.numFmt='0.0%';ws.getRow(r).height=17});
+   bkKutu(ws,4+A.R.length,1,4+A.R.length,7,'Tamamlanma = yapılan / planlanan. P.T: planlanan hafta, G.T: gerçekleşen hafta. Planlanandan farklı haftada yapılan da yapılmış sayılır; planlanandan fazla yapılan sayılmaz. '+new Date().toLocaleDateString('tr-TR')+' itibarıyla.',{s:8,h:'left',i:1})}
   await bkXlsxIndir(wb,`${BK_SABIT.y.dok}_Yillik_Bakim_Plani_${bkU.y}${L.length===1?'_'+bkDosya(L[0].ad):''}.xlsx`)}
 // Özet ekranındaki "bu hafta bakım" kutusu (plan yoksa ya da tablo henüz kurulmadıysa hiçbir şey göstermez)
 async function bkOzet(){const e=$('#bkOz');if(!e)return;try{ // açık plana (BK) dokunmaz: kendi kopyasını okur
