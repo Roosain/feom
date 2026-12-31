@@ -1626,7 +1626,7 @@ body.bkm-printing #bkPrint{display:block!important;color:#000;font-family:Arial,
 </div></template>
 <script>
 const SUPABASE_URL='https://pteplorcwsgxkkjhnkyl.supabase.co', SUPABASE_KEY='sb_publishable_lMeVRrrkTQDlAk6oxSy21A_qcRN0slr';
-const SURUM='v1.6'; // her teslimde artar; ekranda FEOM yazisinin yaninda gorunur
+const SURUM='v1.8'; // her teslimde artar; ekranda FEOM yazisinin yaninda gorunur
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s),A=$('#app');
 let TEMA='acik';try{if(localStorage.getItem('feom_tema')==='koyu')TEMA='koyu'}catch(e){}
@@ -1843,6 +1843,7 @@ const bkVars=()=>({v:1,set:{imza:{formen:'',muh:'',sef:'',mudur:'',haz:'',ona:''
 let BK=null,BKrev=0,BKK={},bkKY=0,bkTm=null,bkTT=null;
 const bkU={v:'hafta',y:0,w:0,b:'',bos:false};
 const bkHs=y=>{const j=new Date(Date.UTC(y,0,1)).getUTCDay(),l=(y%4===0&&y%100!==0)||y%400===0;return j===4||(l&&j===3)?53:52};
+const bkHsG=(y=bkU.y)=>bkHs(y)===53||!!BK?.yil?.[y]?.bolge.some(b=>b.is.some(i=>i.h.includes(53)))?53:52;
 const bkCanF=()=>can('bakim')||can('bakim_form');
 const bkKop=o=>JSON.parse(JSON.stringify(o)),bkUid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const bkBuyuk=s=>String(s??'').toLocaleUpperCase('tr');
@@ -1856,11 +1857,12 @@ function bkGecerli(o){return !!(o&&o.v===1&&Array.isArray(o.tal)&&o.tal.every(t=
 function bkNorm(){const v=bkVars();BK.v=1;BK.set={imza:{...v.set.imza,...(BK.set?.imza||{})}};
   if(!BK.yil||!Object.keys(BK.yil).length)BK.yil={[bkBuHafta().y]:{bolge:[]}};
   const BH=bkBuHafta();if(!bkU.y||!BK.yil[bkU.y]){const y0=bkU.y;bkU.y=BK.yil[BH.y]?BH.y:+Object.keys(BK.yil).sort().pop();if(!bkU.w||y0)bkU.w=bkU.y===BH.y?BH.w:1}
-  bkU.w=Math.min(Math.max(1,bkU.w||1),bkHs(bkU.y))}
+  bkU.w=Math.min(Math.max(1,bkU.w||1),bkHsG())}
 async function bkLoad(){const {data,error}=await sb.from('bakim_plan').select('veri,rev').eq('id',1).maybeSingle();if(error)throw error;
   if(data&&!bkGecerli(data.veri))throw Error('Kayıtlı bakım planı okunamadı (biçimi bozuk). Plan değiştirilmedi.');if(data){BK=data.veri;BKrev=data.rev||0}else{BK=bkVars();BKrev=0}bkNorm()}
 async function bkKayitLoad(y,zorla){if(bkKY===y&&!zorla)return;const r=await pg(()=>sb.from('bakim_kayit').select('yil,hafta,is_id,d,a,t').eq('yil',y));
   BKK={};r.filter(x=>x.yil==null||+x.yil===+y).forEach(x=>BKK[x.hafta+'|'+x.is_id]={d:x.d??null,a:x.a||'',t:x.t||''});bkKY=y}
+const bkFormen=b=>(b&&b.formen)||BK.set.imza.formen||'';
 const bkBolgeler=()=>BK.yil[bkU.y].bolge,bkTal=id=>BK.tal.find(t=>t.id===id),bkTalY=id=>{const t=bkTal(id);return t?(t.kod+' '+t.ad).trim():''};
 const bkBul=id=>{for(const b of bkBolgeler()){const i=b.is.find(x=>x.id===id);if(i)return{b,i}}};
 const bkKay=(id,w=bkU.w)=>BKK[w+'|'+id]||{},bkHaftaIs=(b,w)=>b.is.filter(i=>i.h.includes(w));
@@ -1898,7 +1900,7 @@ function bkCiz(){const m=$('#main');if(!m||tab!=='bakim')return;
   if(!BK.yil[bkU.y])bkNorm();if(bkU.b&&!bkBolgeler().some(b=>b.id===bkU.b))bkU.b='';
   const V=[['yil','Yıllık plan'],['hafta','Hafta'],...(can('bakim')?[['ayar','Ayarlar']]:[])];
   $('#sub').innerHTML=V.map(([k,t])=>`<button class="sb ${k===bkU.v?'on':''}" onclick="bkGit('${k}')">${t}${k==='hafta'?`<b>${bkU.w}</b>`:''}</button>`).join('');
-  $('#acts').innerHTML=`<select id="bkYil" aria-label="Yıl" onchange="bkYilSec(+this.value)">${Object.keys(BK.yil).sort().map(y=>`<option ${+y===bkU.y?'selected':''}>${y}</option>`).join('')}</select>${can('bakim')?`<button onclick="bkYeniYil()">📅 Yeni yıl aç</button>`:''}${bkU.v==='yil'?`<button onclick="bkBuHaftaGit()">📋 Bu haftanın formları</button><button class="pri" onclick="bkYx(this)">📤 Yıllık planı Excel indir</button>`:''}`;
+  $('#acts').innerHTML=`<select id="bkYil" aria-label="Yıl" onchange="bkYilSec(+this.value)">${Object.keys(BK.yil).sort().map(y=>`<option ${+y===bkU.y?'selected':''}>${y}</option>`).join('')}</select>${can('bakim')?`<button onclick="bkYeniYil()" title="Bölgeler aynı, bakım listesi boş yeni yıl">📅 Yeni yıl aç</button><button onclick="bkKopyala()" title="Bu yılın bölgeleri, bakımları, talimatları ve haftaları aynen kopyalanır; yalnız yıl değişir">📋 Bu planı ${bkU.y+1} yılına kopyala</button>`:''}${bkU.v==='yil'?`<button onclick="bkBuHaftaGit()">📋 Bu haftanın formları</button><button class="pri" onclick="bkYx(this)">📤 Yıllık planı Excel indir</button>`:''}`;
   const gw=m.querySelector('.bkm-gw'),sc=gw&&[gw.scrollLeft,gw.scrollTop];
   m.innerHTML=`<div id="bkRoot"><datalist id="bkAc">${BK_AC.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>${({yil:bkCYil,hafta:bkCHafta,ayar:bkCAyar})[bkU.v]()}<div class="mu bkm-dr" id="bkDurum"></div></div>`;
   const g2=m.querySelector('.bkm-gw');if(sc&&g2){g2.scrollLeft=sc[0];g2.scrollTop=sc[1]}
@@ -1913,7 +1915,7 @@ function bkHucre(i,w,BH){const k=bkKay(i.id,w),p=i.h.includes(w),cur=w===BH.w&&b
   return `<td class="bkm-c${cur?' bkm-cur':''}${p&&k.d===1?' bkm-y':p&&k.d===0?' bkm-z':''}${can('bakim')?' bkm-ed':''}" data-i="${esc(i.id)}" data-w="${w}">${p?'X':''}</td>`}
 function bkYeniYilNot(){const BH=bkBuHafta(),ny=new Date().getFullYear();const y=[BH.y,ny].find(y=>!BK.yil[y]&&y>Math.max(...Object.keys(BK.yil).map(Number)));
   return y&&can('bakim')?`<div class="bkm-note">${y} yılının planı henüz yok. <button data-a="yy">📅 ${y} planını ${Math.max(...Object.keys(BK.yil).map(Number))} planından kopyalayarak aç</button></div>`:''}
-function bkCYil(){const BH=bkBuHafta(),W=[...Array(bkHs(bkU.y))].map((_,i)=>i+1),q=bkBolgeler().reduce((n,b)=>n+b.is.filter(i=>i.chk).length,0),ed=can('bakim');
+function bkCYil(){const BH=bkBuHafta(),W=[...Array(bkHsG())].map((_,i)=>i+1),q=bkBolgeler().reduce((n,b)=>n+b.is.filter(i=>i.chk).length,0),ed=can('bakim');
   return `${bkYeniYilNot()}<div class="bkm-bar">${bkCipler()}<span class="sp"></span>${ed?'<button data-a="ekle">＋ Bakım ekle</button>':''}</div>
   ${q&&ed?`<div class="bkm-note">${q} bakımın talimat numarası tahminî girildi ("teyit et" yazanlar). Bakımın adına tıklayıp doğrula ya da <button data-a="teyit">Hepsi doğru</button></div>`:''}
   <div class="aranot">Bir haftanın formunu açmak için üstteki hafta numarasına dokun.${ed?' Kutuya dokununca o hafta plana X eklenir ya da kalkar.':''} Yeşil: yapıldı, kırmızı: yapılmadı.</div>
@@ -1922,22 +1924,22 @@ function bkCYil(){const BH=bkBuHafta(),W=[...Array(bkHs(bkU.y))].map((_,i)=>i+1)
   b.is.map(i=>`<tr><td class="bkm-n"><${ed?`button class="bkm-e" data-e="${esc(i.id)}"`:'div class="bkm-e bkm-ro"'}><span class="mu">${esc(i.no)}</span><span>${esc(i.ad)}<small class="${i.chk&&ed?'bkm-q':''}">${esc(bkTal(i.tal)?.kod||'Talimat yok')}${i.chk&&ed?' (teyit et)':''}</small></span></${ed?'button':'div'}></td>${W.map(w=>bkHucre(i,w,BH)).join('')}</tr>`).join('')).join('')||`<tr><td class="bkm-n" style="padding:14px">${ed?'Henüz bölge yok. Ayarlar sekmesinden bölge ekle.':'Henüz plan girilmemiş.'}</td></tr>`}
   </tbody></table></div>`}
 function bkCHafta(){const BH=bkBuHafta(),p=bkPzt(bkU.y,bkU.w),L=bkSecili().filter(b=>bkHaftaIs(b,bkU.w).length),bos=bkSecili().filter(b=>!bkHaftaIs(b,bkU.w).length),ed=can('bakim'),ef=bkCanF();
-  return `<div class="bkm-strip" style="--bkn:${Math.ceil(bkHs(bkU.y)/2)}">${[...Array(bkHs(bkU.y))].map((_,i)=>i+1).map(w=>`<button data-h="${w}" aria-current="${w===bkU.w}" class="${w===BH.w&&bkU.y===BH.y?'bkm-now':''}">${w}<small>${bkSay(w)}</small></button>`).join('')}</div>
-  <div class="card bkm-wh"><div class="bkm-st"><button data-hk="-1" ${bkU.w>1?'':'disabled'} aria-label="Önceki hafta">‹</button><div><h2>${bkU.w}. hafta</h2><span class="mu">${bkGun(p)} – ${bkGun(new Date(+p+6*BK_G))} ${bkU.y}</span></div><button data-hk="1" ${bkU.w<bkHs(bkU.y)?'':'disabled'} aria-label="Sonraki hafta">›</button></div>
-  ${bkU.w===53?'<div class="bkm-note">Bu yıl 53 hafta sürüyor (ISO hafta numarası). Kağıt yıllık planda 53. hafta sütunu yok; bu haftaya bakım eklersen yıllık planda 53. sütunda görünür.</div>':''}<div class="bkm-ozt">${L.length?`<b>${L.reduce((n,b)=>n+bkHaftaIs(b,bkU.w).length,0)} bakım, ${L.length} bölge:</b> ${L.map(b=>esc(b.ad)).join(', ')}`:'Bu hafta planda bakım yok.'}</div>
+  return `<div class="bkm-strip" style="--bkn:${Math.ceil(bkHsG()/2)}">${[...Array(bkHsG())].map((_,i)=>i+1).map(w=>`<button data-h="${w}" aria-current="${w===bkU.w}" class="${w===BH.w&&bkU.y===BH.y?'bkm-now':''}">${w}<small>${bkSay(w)}</small></button>`).join('')}</div>
+  <div class="card bkm-wh"><div class="bkm-st"><button data-hk="-1" ${bkU.w>1?'':'disabled'} aria-label="Önceki hafta">‹</button><div><h2>${bkU.w}. hafta</h2><span class="mu">${bkU.w>bkHs(bkU.y)?'takvimde yok':`${bkGun(p)} – ${bkGun(new Date(+p+6*BK_G))} ${bkU.y}`}</span></div><button data-hk="1" ${bkU.w<bkHsG()?'':'disabled'} aria-label="Sonraki hafta">›</button></div>
+  ${bkU.w===53?(bkHs(bkU.y)===53?'<div class="bkm-note">Bu yıl 53 hafta sürüyor (ISO hafta numarası).</div>':`<div class="bkm-note">${bkU.y} yılının takviminde 53. hafta yok (ISO). Bu haftaya işaretli bakımlar planda korunur ve formu alınabilir; tarih aralığı gösterilmez.</div>`):''}<div class="bkm-ozt">${L.length?`<b>${L.reduce((n,b)=>n+bkHaftaIs(b,bkU.w).length,0)} bakım, ${L.length} bölge:</b> ${L.map(b=>esc(b.ad)).join(', ')}`:'Bu hafta planda bakım yok.'}</div>
   <div class="bkm-cik"><button class="pri" data-a="hx" ${L.length?'':'disabled'}>📤 ${bkU.b?'Bu bölgenin':'Haftanın'} formları (Excel)</button><button data-a="yaz" ${L.length?'':'disabled'}>🖨 Yazdır / PDF</button><label class="ck"><input type="checkbox" data-c="bos" ${bkU.bos?'checked':''}> Boş form (elle doldurulacak)</label></div>
   <div class="mu" style="font-size:12.5px">Her bölge ayrı sayfada çıkar; o hafta bakımı olmayan bölge çıktıya girmez.</div>${ed?'<div class="bar" style="margin:8px 0 0"><button data-a="ekle" data-bw="1">＋ Bu haftaya bakım ekle</button></div>':''}</div>
   <div class="bkm-bar">${bkCipler()}</div>
   ${L.map(b=>`<section class="bkm-form">${bkBaslik('h',bkHAlt(b,bkU.w))}<div class="bkm-tw"><table><thead><tr><th style="width:44px">Sıra</th><th style="width:27%">Bakım yapılacak tesisin adı</th><th style="width:17%">İlgili talimat</th><th style="width:160px">Bakımın durumu</th><th>Açıklama</th><th style="width:150px">Tarih</th></tr></thead><tbody>
   ${bkHaftaIs(b,bkU.w).map((i,n)=>{const k=bkKay(i.id);return `<tr><td>${n+1}</td><td>${ed?`<button class="bkm-e" data-e="${esc(i.id)}">${esc(i.ad)}</button>`:esc(i.ad)}</td><td>${esc(bkTalY(i.tal))||'<span style="color:var(--er)">Talimat yok</span>'}</td><td><div class="bkm-seg"><button class="bkm-sy1" data-d="1" data-i="${esc(i.id)}" aria-pressed="${k.d===1}" ${ef?'':'disabled'}>Yapıldı</button><button class="bkm-sy0" data-d="0" data-i="${esc(i.id)}" aria-pressed="${k.d===0}" ${ef?'':'disabled'}>Yapılmadı</button></div></td><td><input list="bkAc" data-k="a" data-i="${esc(i.id)}" value="${esc(k.a)}" aria-label="Açıklama" ${ef?'':'disabled'}></td><td><input type="date" data-k="t" data-i="${esc(i.id)}" value="${esc(k.t)}" aria-label="Tarih" ${ef?'':'disabled'}></td></tr>`}).join('')}</tbody></table></div>
-  <div class="bkm-ft"><button data-a="hx" data-bb="${esc(b.id)}">📤 ${esc(b.ad)} Excel</button><button data-a="yaz" data-bb="${esc(b.id)}">🖨 Yazdır</button><span class="sp"></span>${ef?`<label>Tarih <input type="date" id="bkTd-${esc(b.id)}" value="${p.toISOString().slice(0,10)}"></label><button data-a="tum" data-bb="${esc(b.id)}">✅ Hepsini yapıldı yap</button>`:''}</div></section>`).join('')||'<div class="card mu">Bu hafta planda bakım yok.</div>'}
+  <div class="bkm-ft"><span class="mu">Formen: <b>${esc(bkFormen(b))||'—'}</b></span><button data-a="hx" data-bb="${esc(b.id)}">📤 ${esc(b.ad)} Excel</button><button data-a="yaz" data-bb="${esc(b.id)}">🖨 Yazdır</button><span class="sp"></span>${ef?`<label>Tarih <input type="date" id="bkTd-${esc(b.id)}" value="${p.toISOString().slice(0,10)}"></label><button data-a="tum" data-bb="${esc(b.id)}">✅ Hepsini yapıldı yap</button>`:''}</div></section>`).join('')||'<div class="card mu">Bu hafta planda bakım yok.</div>'}
   ${bos.length&&L.length?`<p class="mu">Bu hafta bakımı olmayan bölge: ${bos.map(b=>esc(b.ad)).join(', ')}</p>`:''}`}
 function bkCAyar(){const im=BK.set.imza,F=(a,l)=>`<label class="bkm-f">${l}<input data-s="imza.${a}" value="${esc(im[a])}"></label>`,b0=bkBolgeler()[0]||{ad:'...'};
   const D=(k,t,alt)=>`<div class="bkm-w2"><div class="mu" style="margin:8px 0 4px">${t}</div><div class="bkm-pv">${bkBaslik(k,alt)}</div></div>`;
   return `<div class="bkm-set"><div class="card bkm-w2"><h3>🔒 Form bilgileri (kalite birimi)</h3><p class="mu">Form adı, doküman no, yayım tarihi, revizyon tarihi, rev. no, sayfa ve baskı no kalite biriminin formlarıyla aynıdır ve programdan değiştirilemez. Değişmesi gerekirse programın yeni sürümünde güncellenir.</p>${D('h','Haftalık periyodik bakım formu',bkHAlt(b0,bkU.w))}${D('y','Yıllık bakım planı',bkYAlt(b0))}</div>
   <div class="card"><h3>Talimatlar</h3><p class="mu">Kod ya da adı burada değiştirince o talimatı kullanan bütün bakımlar güncellenir.</p>${BK.tal.map(t=>`<div class="bkm-rw"><input style="width:130px" data-t="${esc(t.id)}.kod" value="${esc(t.kod)}" aria-label="Talimat kodu"><input style="flex:1" data-t="${esc(t.id)}.ad" value="${esc(t.ad)}" aria-label="Talimat adı"><button class="r" data-a="tsil" data-id="${esc(t.id)}">Sil</button></div>`).join('')||'<p class="mu">Talimat yok.</p>'}<button data-a="tekle">＋ Talimat ekle</button></div>
-  <div class="card"><h3>Bölgeler (${bkU.y})</h3><p class="mu">Excel sayfaları ve çıktılar bu sırayla çıkar.</p>${bkBolgeler().map((b,n)=>`<div class="bkm-rw"><input style="flex:1" data-bn="${esc(b.id)}" value="${esc(b.ad)}" aria-label="Bölge adı"><span class="mu">${b.is.length}</span><button data-a="byuk" data-id="${esc(b.id)}" ${n?'':'disabled'} aria-label="Yukarı taşı">↑</button><button class="r" data-a="bsil" data-id="${esc(b.id)}">Sil</button></div>`).join('')}<button data-a="bekle">＋ Bölge ekle</button></div>
-  <div class="card"><h3>Formdaki isimler</h3><p class="mu">Haftalık formun imza bölümüne ve yıllık planın altına yazılır. Boş bırakılan isim formda boş çıkar.</p><div class="bkm-fg">${F('formen','Formen')}${F('muh','Mühendis')}${F('sef','Şef')}${F('mudur','Müdür')}${F('haz','Hazırlayan (yıllık plan)')}${F('ona','Onaylayan (yıllık plan)')}</div></div>
+  <div class="card"><h3>Bölgeler ve formenleri (${bkU.y})</h3><p class="mu">Excel sayfaları ve çıktılar bu sırayla çıkar. Her bölgenin formeni o bölgenin formundaki FORMEN imza yerine yazılır; ${bkU.y} yılı boyunca geçerlidir, başka yılı etkilemez. Boş bırakılan bölgede aşağıdaki genel formen adı çıkar.</p>${bkBolgeler().map((b,n)=>`<div class="bkm-rw"><input style="flex:1 1 90px" data-bn="${esc(b.id)}" value="${esc(b.ad)}" aria-label="Bölge adı"><input style="flex:1 1 120px" data-bf="${esc(b.id)}" value="${esc(b.formen||'')}" placeholder="Formen adı" aria-label="${esc(b.ad)} formeni"><span class="mu">${b.is.length}</span><button data-a="byuk" data-id="${esc(b.id)}" ${n?'':'disabled'} aria-label="Yukarı taşı">↑</button><button class="r" data-a="bsil" data-id="${esc(b.id)}">Sil</button></div>`).join('')}<button data-a="bekle">＋ Bölge ekle</button></div>
+  <div class="card"><h3>Formdaki isimler</h3><p class="mu">Haftalık formun imza bölümüne ve yıllık planın altına yazılır. Boş bırakılan isim formda boş çıkar.</p><div class="bkm-fg">${F('formen','Formen (bölgesine formen yazılmamışsa)')}${F('muh','Mühendis')}${F('sef','Şef')}${F('mudur','Müdür')}${F('haz','Hazırlayan (yıllık plan)')}${F('ona','Onaylayan (yıllık plan)')}</div></div>
   <div class="card"><h3>Yedek ve aktarım</h3><p class="mu">Plan Supabase'de durur, herkes aynı planı görür. Eski tek dosyalık bakım aracından aldığın yedeği (bakim_yedek_….json) buradan içeri alabilirsin; yedekteki form bilgileri değil, yalnız plan, talimatlar, isimler ve haftalık kayıtlar alınır.</p><div class="bar"><button data-a="yedek">💾 Yedek indir</button><button class="pri" data-a="geri">📥 Yedekten / eski araçtan al</button><input type="file" accept=".json,application/json" data-c="geri" hidden></div>
   <h3 style="margin-top:14px">Planın otomatik yedekleri</h3><p class="mu">Program planı günde en az bir kez ve her "benimkini kaydet" öncesi kendiliğinden yedekler (son 30). Yanlışlıkla silinen bir şeyi buradan geri getirebilirsin.</p><div id="bkYdL"><button data-a="ydl">Yedekleri göster</button></div></div></div>`}
 // ---- olaylar
@@ -1947,13 +1949,14 @@ function bkOlay(R){
     const t=e.target.closest('button');if(!t)return;const d=t.dataset;
     if(d.b!==undefined){bkU.b=d.b;bkCiz()}
     else if(d.h){bkU.w=+d.h;bkU.v='hafta';bkCiz();scrollTo(0,0)}
-    else if(d.hk){bkU.w=Math.min(bkHs(bkU.y),Math.max(1,bkU.w+ +d.hk));bkCiz()}
+    else if(d.hk){bkU.w=Math.min(bkHsG(),Math.max(1,bkU.w+ +d.hk));bkCiz()}
     else if(d.e){if(!can('bakim'))return;const r=bkBul(d.e);if(r)bkDlg({...r.i,b:r.b.id},false)}
     else if(d.d!==undefined){if(!bkCanF())return;const v=+d.d;bkYaz([{id:d.i,w:bkU.w,o:{d:bkKay(d.i).d===v?null:v}}]);bkCiz()}
     else if(d.a&&BK_AK[d.a])BK_AK[d.a](d,t)};
   R.onchange=e=>{const t=e.target,d=t.dataset;
     if(d.k){if(bkCanF())bkYaz([{id:d.i,w:bkU.w,o:{[d.k]:t.value}}])}
     else if(d.c==='bos')bkU.bos=t.checked;
+    else if(d.bf){const b=bkBolgeler().find(b=>b.id===d.bf);if(b){const v=bkBuyuk(t.value.trim());if(v)b.formen=v;else delete b.formen;t.value=v}bkDegisti()}
     else if(d.bn){const b=bkBolgeler().find(b=>b.id===d.bn);if(b&&t.value.trim())b.ad=bkBuyuk(t.value.trim());bkDegisti();bkCiz()}
     else if(d.s||d.t)bkDegisti();
     else if(d.c==='geri'&&t.files[0])bkGeriAl(t.files[0])};
@@ -1962,7 +1965,7 @@ function bkOlay(R){
     if(d.t){const[i,a]=d.t.split('.');const x=bkTal(i);if(x)x[a]=t.value}}}
 const BK_AK={
   ekle(d){if(!bkBolgeler().length)return bkToast("Önce Ayarlar'dan bölge ekle.");bkDlg({id:bkUid(),b:d.bb||bkU.b||bkBolgeler()[0].id,no:'',ad:'',tal:BK.tal[0]?.id||'',h:d.bw?[bkU.w]:[]},true)},
-  yy(){bkYeniYil()},
+  yy(){bkKopyala(Math.max(...Object.keys(BK.yil).map(Number)))},
   teyit(){const q=bkBolgeler().reduce((n,b)=>n+b.is.filter(i=>i.chk).length,0);if(!confirm(`${q} bakımın talimat numarası doğru olarak işaretlensin mi? ("teyit et" uyarısı kalkar)`))return;const es=bkKop(BK);bkBolgeler().forEach(b=>b.is.forEach(i=>i.chk=0));bkDegisti();bkCiz();bkToast('Talimatlar onaylandı.',es)},
   async tum(d){if(!bkCanF())return;const b=bkBolgeler().find(b=>b.id===d.bb);if(!b)return;const t=$('#bkTd-'+d.bb)?.value||'';try{await bkKayitLoad(bkU.y,true)}catch(e){}const L=bkHaftaIs(b,bkU.w).filter(i=>bkKay(i.id).d!==0).map(i=>{const k=bkKay(i.id);return{id:i.id,w:bkU.w,o:{d:1,t:k.t||t,a:k.a||'Kontrol edildi. Normal'}}});
     if(L.length)bkYaz(L);bkCiz();bkToast('İşaretlendi. "Yapılmadı" olanlara dokunulmadı.')},
@@ -1984,9 +1987,19 @@ const BK_AK={
   async hx(d,t){await bkExcel(t,async()=>{const L=(d.bb?bkBolgeler().filter(b=>b.id===d.bb):bkSecili()).filter(b=>bkHaftaIs(b,bkU.w).length);await bkHaftaXlsx(L,bkU.w,L.length===1?'_'+bkDosya(L[0].ad):'')})}
 };
 async function bkYx(t){await bkExcel(t,()=>bkYilXlsx(bkSecili()))}
-async function bkYeniYil(){if(!can('bakim'))return;const k=Math.max(...Object.keys(BK.yil).map(Number)),y=k+1,es=bkKop(BK),n=bkHs(y);
-  if(!confirm(`${y} planı, ${k} planı kopyalanarak açılsın mı? Bölgeler, bakımlar ve haftalar aynen alınır; ${y} yılındaki haftalık kayıtlar boş başlar.`))return;
-  BK.yil[y]={bolge:BK.yil[k].bolge.map(b=>({...bkKop(b),id:bkUid(),is:b.is.map(i=>({...bkKop(i),id:bkUid(),h:i.h.filter(w=>w<=n)}))}))};bkU.y=y;bkU.b='';bkU.v='yil';bkU.w=1;bkKY=0;BKK={};bkDegisti();try{await bkKayitLoad(y)}catch(e){}bkCiz();bkToast(`${y} planı, ${k} planı kopyalanarak açıldı.`,es)}
+// Yeni yıl aç: en son yıldan sonraki yıl, bölgeler aynı, bakım listesi boş (sıfırdan plan)
+async function bkYeniYil(){if(!can('bakim'))return;const k=Math.max(...Object.keys(BK.yil).map(Number)),y=k+1,es=bkKop(BK);
+  if(!confirm(`${y} yılı boş bir planla açılsın mı? ${k} yılının bölgeleri (ve bölge formenleri) alınır, bakım listesi boş başlar. Formenler değiştiyse Ayarlar > Bölgeler ve formenleri'nden ${y} için değiştirirsin.\n\n${k} planının bakımlarını ve haftalarını aynen almak istiyorsan "Bu planı ${y} yılına kopyala" düğmesini kullan.`))return;
+  BK.yil[y]={bolge:BK.yil[k].bolge.map(b=>({id:b.id,ad:b.ad,...(b.formen?{formen:b.formen}:{}),is:[]}))};bkYilAc(y);bkToast(`${y} yılı boş planla açıldı.`,es)}
+// Bu planı önümüzdeki yıla kopyala: hangi haftada hangi bakım varsa aynen kalır, yalnız yıl değişir
+async function bkKopyala(k=bkU.y){if(!can('bakim')||!BK.yil[k])return;const y=k+1,es=bkKop(BK),n=bkHs(y),var_=!!BK.yil[y];
+  const L=BK.yil[k].bolge,nb=L.reduce((a,b)=>a+b.is.length,0),d53=L.flatMap(b=>b.is).filter(i=>i.h.includes(53));
+  // 53. hafta işaretleri hiçbir zaman silinmez (Görkem, 31.12.2026): takvimde 53. hafta olmayan yılda da planda 53. sütunda korunur
+  const not53=d53.length&&n===52?`\n\n${y} yılının takviminde 53. hafta yok; ${d53.length} bakımın 53. hafta işareti yine de silinmez, ${y} planında 53. sütunda durur.`:'';
+  if(!confirm((var_?`${y} yılının planı zaten var ve SİLİNİP yerine ${k} planı yazılacak. `:'')+`${k} planı (${L.length} bölge, ${nb} bakım) ${y} yılına kopyalansın mı? Bölgeler, bakımlar, talimatlar ve haftalar (53. hafta dahil) aynen alınır; yalnız yıl ${y} olur. Bölge formenleri de başlangıç olarak alınır; ${y} için Ayarlar > Bölgeler ve formenleri'nden değiştirebilirsin (${k} etkilenmez).`+(var_?` ${y} yılında daha önce işaretlenen haftalık kayıtlar silinmez.`:` ${y} yılının haftalık kayıtları (yapıldı / yapılmadı) boş başlar.`)+not53))return;
+  BK.yil[y]={bolge:L.map(b=>bkKop(b))};
+  bkYilAc(y);bkToast(`${k} planı ${y} yılına kopyalandı.`,es)}
+async function bkYilAc(y){const BH=bkBuHafta();bkU.y=y;bkU.b='';bkU.v='yil';bkU.w=y===BH.y?BH.w:1;bkKY=0;BKK={};bkDegisti();try{await bkKayitLoad(y)}catch(e){}bkCiz()}
 async function bkGeriAl(f){let o;try{o=JSON.parse(await f.text())}catch(e){}
   if(!bkGecerli(o))return bkToast('Bu dosya geçerli bir bakım yedeği değil.');
   const yillar=Object.keys(o.yil).sort(),nb=Object.values(o.yil).flatMap(y=>y.bolge).reduce((n,b)=>n+b.is.length,0),kk=o.kayit&&typeof o.kayit==='object'?Object.entries(o.kayit):[],nk=kk.reduce((n,[,v])=>n+Object.keys(v||{}).length,0);
@@ -2003,8 +2016,8 @@ function bkDlg(o,yeni){const D={o:bkKop(o)};
   <div class="w"><label>Bakım yapılacak tesisin adı</label><textarea name="ad" rows="2" required>${esc(o.ad)}</textarea></div>
   <div class="w"><label>İlgili talimat</label><select name="tal"><option value="">Seçilmedi</option>${BK.tal.map(t=>`<option value="${esc(t.id)}" ${t.id===o.tal?'selected':''}>${esc(t.kod+' '+t.ad)}</option>`).join('')}<option value="+">Yeni talimat ekle…</option></select></div>
   <div id="bkYt" hidden><label>Talimat no</label><input name="yk" placeholder="EOM-TL-"></div><div id="bkYt2" hidden><label>Talimat adı</label><input name="ya"></div></div>
-  <label>Haftalar <span class="mu" id="bkHs"></span></label><div class="bkm-wk">${[...Array(bkHs(bkU.y))].map((_,i)=>`<button type="button" data-hw="${i+1}">${i+1}</button>`).join('')}</div>
-  <div class="bar"><span>Her</span><input name="n" type="number" min="1" max="${bkHs(bkU.y)}" value="4" style="width:70px"><span>haftada bir, başlangıç</span><input name="s" type="number" min="1" max="${bkHs(bkU.y)}" value="${o.h[0]||bkU.w}" style="width:70px"><span>. hafta</span><button type="button" data-hq="u">Uygula</button><button type="button" data-hq="t">Tümü</button><button type="button" data-hq="0">Temizle</button></div>
+  <label>Haftalar <span class="mu" id="bkHs"></span></label><div class="bkm-wk">${[...Array(53)].map((_,i)=>`<button type="button" data-hw="${i+1}">${i+1}</button>`).join('')}</div>
+  <div class="bar"><span>Her</span><input name="n" type="number" min="1" max="53" value="4" style="width:70px"><span>haftada bir, başlangıç</span><input name="s" type="number" min="1" max="53" value="${o.h[0]||bkU.w}" style="width:70px"><span>. hafta</span><button type="button" data-hq="u">Uygula</button><button type="button" data-hq="t">Tümü</button><button type="button" data-hq="0">Temizle</button></div>
   <div class="bar">${yeni?'':'<button type="button" class="r" data-hq="sil">🗑 Bakımı sil</button>'}<span class="sp"></span><button type="button" data-hq="kapat">Vazgeç</button><button class="pri" type="submit">Kaydet</button></div></form>`);
   const f=m.querySelector('#bkF'),hs=()=>{m.querySelectorAll('[data-hw]').forEach(b=>b.setAttribute('aria-pressed',D.o.h.includes(+b.dataset.hw)));m.querySelector('#bkHs').textContent=D.o.h.length+' hafta seçili'};hs();
   f.tal.onchange=()=>{const y=f.tal.value!=='+';m.querySelector('#bkYt').hidden=y;m.querySelector('#bkYt2').hidden=y};
@@ -2026,7 +2039,7 @@ function bkSayfaHTML(b,w,J,s,SA){const f=BK_SABIT.h,im=BK.set.imza,rows=[];
     rows.push(`<tr><td rowspan="2" class="c">${s*SA+n+1}</td><td rowspan="2" class="n">${i?esc(i.ad):''}</td><td rowspan="2" class="tl">${i?esc(bkTalY(i.tal)):''}</td><td class="d">YAPILDI</td><td class="x">${k.d===1?'X':''}</td><td rowspan="2">${esc(k.a||'')}</td><td rowspan="2" class="c">${k.t?esc(trT(k.t)):''}</td></tr><tr><td class="d">YAPILMADI</td><td class="x">${k.d===0?'X':''}</td></tr>`)}
   return `<section class="bkm-pg"><table class="bkm-ph"><tr><td class="lg" rowspan="2"><div class="bkm-lgw"><img src="${BK_LOGO}" alt=""><span>${esc(BK_SABIT.firma).replace(/\n/g,'<br>')}</span></div></td><td class="tt">${esc(f.baslik)}</td><td class="dk" rowspan="2">${BK_DOK.map(([a,l])=>`<div><span>${l}</span><span>: ${esc(f[a])}</span></div>`).join('')}</td></tr><tr><td class="tt">${esc(bkHAlt(b,w))}</td></tr></table>
   <table class="bkm-pt"><colgroup><col style="width:6%"><col style="width:30%"><col style="width:17%"><col style="width:9%"><col style="width:4%"><col style="width:22%"><col style="width:12%"></colgroup><thead><tr><th>SIRA NO</th><th>BAKIM YAPILACAK TESİSİN ADI</th><th>İLGİLİ TALİMAT</th><th colspan="2">BAKIMIN DURUMU</th><th>AÇIKLAMA</th><th>TARİH</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-  <table class="bkm-pi"><tr><th>FORMEN</th><th>MÜHENDİS</th><th>ŞEF</th><th>MÜDÜR</th></tr><tr><td>${esc(im.formen)}</td><td>${esc(im.muh)}</td><td>${esc(im.sef)}</td><td>${esc(im.mudur)}</td></tr></table></section>`}
+  <table class="bkm-pi"><tr><th>FORMEN</th><th>MÜHENDİS</th><th>ŞEF</th><th>MÜDÜR</th></tr><tr><td>${esc(bkFormen(b))}</td><td>${esc(im.muh)}</td><td>${esc(im.sef)}</td><td>${esc(im.mudur)}</td></tr></table></section>`}
 function bkYazdir(L,w){const SA=15,P=[];for(const b of L){const J=bkHaftaIs(b,w),N=Math.ceil(J.length/SA);for(let s=0;s<N;s++)P.push(bkSayfaHTML(b,w,J,s,SA))}
   document.getElementById('bkPrint')?.remove();const d=document.createElement('div');d.id='bkPrint';d.innerHTML=P.join('');document.body.appendChild(d);document.body.classList.add('bkm-printing');
   const bit=()=>{document.body.classList.remove('bkm-printing');d.remove();removeEventListener('afterprint',bit)};addEventListener('afterprint',bit);
@@ -2061,19 +2074,19 @@ async function bkHaftaXlsx(L,w,ek){const wb=new ExcelJS.Workbook,SA=15;
         bkKutu(ws,r,4,r,4,'YAPILDI',{s:6,h:'left',w:false});bkKutu(ws,r+1,4,r+1,4,'YAPILMADI',{s:6,h:'left',w:false});
         bkKutu(ws,r,5,r,5,k.d===1?'X':'',{b:1,s:10});bkKutu(ws,r+1,5,r+1,5,k.d===0?'X':'',{b:1,s:10});
         bkKutu(ws,r,6,r+1,9,k.a||'',{h:'left',s:9,i:1});const c=bkKutu(ws,r,10,r+1,10,k.t?new Date(k.t+'T00:00:00Z'):'',{s:9});c.numFmt='dd.mm.yyyy'}
-      const r=8+SA*2,im=BK.set.imza;[[1,2,'FORMEN',im.formen],[3,6,'MÜHENDİS',im.muh],[7,7,'ŞEF',im.sef],[8,10,'MÜDÜR',im.mudur]].forEach(([a,z,t,n])=>{bkKutu(ws,r,a,r,z,t,B);bkKutu(ws,r+1,a,r+1,z,n,{b:1,v:'top'})});ws.getRow(r).height=15;ws.getRow(r+1).height=58;
+      const r=8+SA*2,im=BK.set.imza;[[1,2,'FORMEN',bkFormen(b)],[3,6,'MÜHENDİS',im.muh],[7,7,'ŞEF',im.sef],[8,10,'MÜDÜR',im.mudur]].forEach(([a,z,t,n])=>{bkKutu(ws,r,a,r,z,t,B);bkKutu(ws,r+1,a,r+1,z,n,{b:1,v:'top'})});ws.getRow(r).height=15;ws.getRow(r+1).height=58;
       ws.pageSetup.printArea=`A1:J${r+1}`}}
   await bkXlsxIndir(wb,`${BK_SABIT.h.dok}_Periyodik_Bakim_${bkU.y}_Hafta_${String(w).padStart(2,'0')}${ek}.xlsx`)}
-async function bkYilXlsx(L){if(!L.length)throw Error('bölge yok');const wb=new ExcelJS.Workbook,Z=bkHs(bkU.y)+3;
+async function bkYilXlsx(L){if(!L.length)throw Error('bölge yok');const wb=new ExcelJS.Workbook,Z=bkHsG()+3;
   for(const b of L){const ws=wb.addWorksheet(bkSayfaAdi(wb,b.ad),{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:.25,right:.25,top:.3,bottom:.3,header:.1,footer:.1}},views:[{showGridLines:false,state:'frozen',xSplit:3,ySplit:8}]});
     ws.getColumn(1).width=5.5;ws.getColumn(2).width=50;ws.getColumn(3).width=5;for(let c=4;c<=Z;c++)ws.getColumn(c).width=3.3;for(let r=1;r<=6;r++)ws.getRow(r).height=12.5;
     bkUstBilgi(ws,'y',bkYAlt(b),[3,41],[42,46,47,Z]);await bkLogoKoy(wb,ws,72);
     const B={b:1};bkKutu(ws,7,1,8,1,'SIRA NO',B);bkKutu(ws,7,2,8,2,'BAKIM YAPILACAK TESİSİN ADI',B);bkKutu(ws,7,3,8,3,'TARİH',{b:1,r:90,s:6,w:false});bkKutu(ws,7,4,7,Z,'HAFTALAR',B);ws.getRow(8).height=16;
-    for(let w=1;w<=bkHs(bkU.y);w++)bkKutu(ws,8,w+3,8,w+3,w,{b:1,s:7,w:false});
+    for(let w=1;w<=bkHsG();w++)bkKutu(ws,8,w+3,8,w+3,w,{b:1,s:7,w:false});
     const N=Math.max(b.is.length,19);
     for(let n=0;n<N;n++){const r=9+n*2,i=b.is[n],st=i?Math.ceil(i.ad.length/46):1;ws.getRow(r).height=ws.getRow(r+1).height=Math.max(12,(st*10.5+2)/2);
       bkKutu(ws,r,1,r+1,1,i?(isNaN(+i.no)||i.no===''?i.no:+i.no):n+1);bkKutu(ws,r,2,r+1,2,i?i.ad:'',{h:'left'});bkKutu(ws,r,3,r,3,'P.T',{s:7});bkKutu(ws,r+1,3,r+1,3,'G.T',{s:7});
-      for(let w=1;w<=bkHs(bkU.y);w++){const p=i&&i.h.includes(w);bkKutu(ws,r,w+3,r,w+3,p?'X':'',{w:false});bkKutu(ws,r+1,w+3,r+1,w+3,p&&bkKay(i.id,w).d===1?'X':'',{w:false})}}
+      for(let w=1;w<=bkHsG();w++){const p=i&&i.h.includes(w);bkKutu(ws,r,w+3,r,w+3,p?'X':'',{w:false});bkKutu(ws,r+1,w+3,r+1,w+3,p&&bkKay(i.id,w).d===1?'X':'',{w:false})}}
     const r=9+N*2;bkKutu(ws,r,1,r,28,'Hazırlayan: '+(BK.set.imza.haz||''),{s:9,v:'top'});bkKutu(ws,r,29,r,Z,'Onaylayan: '+(BK.set.imza.ona||''),{s:9,v:'top'});ws.getRow(r).height=44;
     ws.pageSetup.printArea=`A1:${ws.getColumn(Z).letter}${r}`}
   await bkXlsxIndir(wb,`${BK_SABIT.y.dok}_Yillik_Bakim_Plani_${bkU.y}${L.length===1?'_'+bkDosya(L[0].ad):''}.xlsx`)}
